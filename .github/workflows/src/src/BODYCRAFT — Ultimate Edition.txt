@@ -1,0 +1,2514 @@
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+
+// ============================================================================
+// BODYCRAFT — ULTIMATE EDITION
+// Complete Offline-First Personal Home Fitness Companion
+// Tagline: BUILD STRENGTH. BUILD CONSISTENCY.
+// ============================================================================
+
+const APP_VERSION = '1.0.0';
+const STORAGE_KEY = 'bodycraft_ultimate_v1';
+
+const ACCENT_OPTIONS = [
+  { name: 'Volt Lime', value: '#B9F66A', darkText: '#101210' },
+  { name: 'Electric Cyan', value: '#4DE8E0', darkText: '#101210' },
+  { name: 'Solar Amber', value: '#FFB84D', darkText: '#101210' },
+  { name: 'Signal Coral', value: '#FF7A6B', darkText: '#101210' },
+  { name: 'Arctic Mint', value: '#6EE7B7', darkText: '#101210' },
+];
+
+const CATEGORIES = [
+  'All',
+  'Chest',
+  'Shoulders',
+  'Triceps',
+  'Biceps',
+  'Back',
+  'Forearms',
+  'Abs',
+  'Obliques',
+  'Lower Back',
+  'Glutes',
+  'Quadriceps',
+  'Hamstrings',
+  'Calves',
+  'Mobility',
+  'Stretching',
+];
+
+// ============================================================================
+// INLINE SVG ICONS (Zero external dependencies)
+// ============================================================================
+const Icon = ({ name, className = 'w-5 h-5', strokeWidth = 2 }) => {
+  const props = {
+    className,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    viewBox: '0 0 24 24',
+  };
+
+  switch (name) {
+    case 'home':
+      return <svg {...props}><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>;
+    case 'dumbbell':
+      return <svg {...props}><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11" /></svg>;
+    case 'calendar':
+      return <svg {...props}><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>;
+    case 'chart':
+      return <svg {...props}><path d="M3 3v18h18" /><path d="M7 16v-5M12 16V8M17 16v-3" /></svg>;
+    case 'book':
+      return <svg {...props}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>;
+    case 'heart':
+      return <svg {...props}><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>;
+    case 'settings':
+      return <svg {...props}><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>;
+    case 'play':
+      return <svg {...props}><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" /></svg>;
+    case 'pause':
+      return <svg {...props}><rect x="6" y="4" width="4" height="16" fill="currentColor" stroke="none" /><rect x="14" y="4" width="4" height="16" fill="currentColor" stroke="none" /></svg>;
+    case 'check':
+      return <svg {...props}><polyline points="20 6 9 17 4 12" /></svg>;
+    case 'x':
+      return <svg {...props}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>;
+    case 'chevronRight':
+      return <svg {...props}><polyline points="9 18 15 12 9 6" /></svg>;
+    case 'chevronLeft':
+      return <svg {...props}><polyline points="15 18 9 12 15 6" /></svg>;
+    case 'refresh':
+      return <svg {...props}><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>;
+    case 'search':
+      return <svg {...props}><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>;
+    case 'trophy':
+      return <svg {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z" /></svg>;
+    case 'clock':
+      return <svg {...props}><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>;
+    case 'flame':
+      return <svg {...props}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" /></svg>;
+    case 'shield':
+      return <svg {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>;
+    case 'wifi':
+      return <svg {...props}><path d="M5 12.55a11 11 0 0 1 14.08 0" /><path d="M1.42 9a16 16 0 0 1 21.16 0" /><path d="M8.53 16.11a6 6 0 0 1 6.95 0" /><circle cx="12" cy="20" r="1" fill="currentColor" /></svg>;
+    case 'wifiOff':
+      return <svg {...props}><line x1="1" y1="1" x2="23" y2="23" /><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" /><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" /><path d="M10.71 5.05A16 16 0 0 1 22.58 9" /><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88" /><path d="M8.53 16.11a6 6 0 0 1 6.95 0" /><circle cx="12" cy="20" r="1" fill="currentColor" /></svg>;
+    case 'download':
+      return <svg {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>;
+    case 'upload':
+      return <svg {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>;
+    case 'leaf':
+      return <svg {...props}><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></svg>;
+    case 'star':
+      return <svg {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+    case 'info':
+      return <svg {...props}><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>;
+    case 'alert':
+      return <svg {...props}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>;
+    case 'skip':
+      return <svg {...props}><polygon points="5 4 15 12 5 20 5 4" fill="currentColor" stroke="none" /><line x1="19" y1="5" x2="19" y2="19" /></svg>;
+    case 'prev':
+      return <svg {...props}><polygon points="19 20 9 12 19 4 19 20" fill="currentColor" stroke="none" /><line x1="5" y1="19" x2="5" y2="5" /></svg>;
+    case 'swap':
+      return <svg {...props}><polyline points="17 1 21 5 17 9" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><polyline points="7 23 3 19 7 15" /><path d="M21 13v2a4 4 0 0 1-4 4H3" /></svg>;
+    case 'sun':
+      return <svg {...props}><circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /></svg>;
+    case 'moon':
+      return <svg {...props}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>;
+    default:
+      return <svg {...props}><circle cx="12" cy="12" r="9" /></svg>;
+  }
+};
+
+// ============================================================================
+// CUSTOM INLINE SVG EXERCISE ILLUSTRATIONS
+// Clean, lightweight diagrams showing body position & movement arrows
+// ============================================================================
+const ExerciseDiagram = ({ pattern = 'pushup', accent = '#B9F66A', className = 'w-full h-40' }) => {
+  const stroke = 'currentColor';
+  const floor = <line x1="20" y1="125" x2="220" y2="125" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" strokeDasharray="4 4" />;
+
+  const diagrams = {
+    pushup: (
+      <g>
+        {floor}
+        <circle cx="165" cy="70" r="10" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="156" y1="76" x2="72" y2="108" stroke={stroke} strokeWidth="6" strokeLinecap="round" />
+        <line x1="145" y1="80" x2="150" y2="124" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+        <line x1="72" y1="108" x2="48" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        {/* Movement arrows */}
+        <path d="M120 45 L120 72 M114 66 L120 72 L126 66" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="120" y="37" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">LOWER & PRESS</text>
+      </g>
+    ),
+    squat: (
+      <g>
+        {floor}
+        <circle cx="118" cy="36" r="10" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="118" y1="47" x2="102" y2="85" stroke={stroke} strokeWidth="6" strokeLinecap="round" />
+        <line x1="102" y1="85" x2="138" y2="95" stroke={accent} strokeWidth="6" strokeLinecap="round" />
+        <line x1="138" y1="95" x2="128" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <line x1="116" y1="54" x2="152" y2="62" stroke={stroke} strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M74 62 L74 96 M68 90 L74 96 L80 90" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="180" y="45" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">HIPS BACK</text>
+      </g>
+    ),
+    lunge: (
+      <g>
+        {floor}
+        <circle cx="120" cy="30" r="10" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="120" y1="41" x2="120" y2="80" stroke={stroke} strokeWidth="6" strokeLinecap="round" />
+        <line x1="120" y1="80" x2="156" y2="90" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+        <line x1="156" y1="90" x2="156" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <line x1="120" y1="80" x2="90" y2="104" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+        <line x1="90" y1="104" x2="64" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <path d="M180 58 L180 90 M174 84 L180 90 L186 84" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="180" y="48" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">CONTROL</text>
+      </g>
+    ),
+    plank: (
+      <g>
+        {floor}
+        <circle cx="174" cy="86" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="165" y1="92" x2="58" y2="108" stroke={accent} strokeWidth="6" strokeLinecap="round" />
+        <line x1="158" y1="95" x2="158" y2="123" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <line x1="158" y1="123" x2="180" y2="123" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <line x1="58" y1="108" x2="50" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <text x="115" y="70" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">NEUTRAL SPINE — HOLD</text>
+        <line x1="72" y1="78" x2="158" y2="78" stroke={accent} strokeWidth="2" strokeDasharray="3 3" />
+      </g>
+    ),
+    bridge: (
+      <g>
+        {floor}
+        <circle cx="62" cy="112" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="72" y1="118" x2="132" y2="82" stroke={accent} strokeWidth="6" strokeLinecap="round" />
+        <line x1="132" y1="82" x2="165" y2="96" stroke={stroke} strokeWidth="5.5" strokeLinecap="round" />
+        <line x1="165" y1="96" x2="165" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <path d="M126 70 L126 42 M120 48 L126 42 L132 48" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="126" y="34" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">SQUEEZE GLUTES</text>
+      </g>
+    ),
+    superman: (
+      <g>
+        {floor}
+        <circle cx="172" cy="90" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <path d="M62 92 Q118 118 164 96" stroke={accent} strokeWidth="6" fill="none" strokeLinecap="round" />
+        <line x1="166" y1="96" x2="200" y2="80" stroke={stroke} strokeWidth="4.5" strokeLinecap="round" />
+        <line x1="62" y1="92" x2="40" y2="82" stroke={stroke} strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M196 68 L196 46 M190 52 L196 46 L202 52" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <path d="M46 68 L46 46 M40 52 L46 46 L52 52" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <text x="120" y="54" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">GENTLE LIFT</text>
+      </g>
+    ),
+    pike: (
+      <g>
+        {floor}
+        <line x1="118" y1="44" x2="62" y2="124" stroke={stroke} strokeWidth="5.5" strokeLinecap="round" />
+        <line x1="118" y1="44" x2="168" y2="124" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+        <circle cx="152" cy="88" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <path d="M188 74 L172 96 M170 88 L172 96 L180 94" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <text x="120" y="28" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">HIPS HIGH — PRESS</text>
+      </g>
+    ),
+    calf: (
+      <g>
+        {floor}
+        <circle cx="120" cy="28" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="120" y1="38" x2="120" y2="82" stroke={stroke} strokeWidth="6" strokeLinecap="round" />
+        <line x1="120" y1="82" x2="120" y2="116" stroke={accent} strokeWidth="5.5" strokeLinecap="round" />
+        <line x1="120" y1="116" x2="136" y2="124" stroke={accent} strokeWidth="5" strokeLinecap="round" />
+        <path d="M158 106 L158 70 M152 76 L158 70 L164 76" stroke={accent} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <text x="160" y="60" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">RISE UP</text>
+      </g>
+    ),
+    core: (
+      <g>
+        {floor}
+        <circle cx="72" cy="108" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <line x1="82" y1="114" x2="128" y2="116" stroke={accent} strokeWidth="6" strokeLinecap="round" />
+        <line x1="128" y1="116" x2="152" y2="82" stroke={stroke} strokeWidth="5.5" strokeLinecap="round" />
+        <line x1="152" y1="82" x2="180" y2="82" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <line x1="90" y1="112" x2="90" y2="72" stroke={accent} strokeWidth="4.5" strokeLinecap="round" />
+        <text x="122" y="45" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">BRACE CORE FLAT</text>
+      </g>
+    ),
+    stretch: (
+      <g>
+        {floor}
+        <circle cx="110" cy="40" r="9" stroke={stroke} strokeWidth="3.5" fill="none" />
+        <path d="M110 50 Q120 75 110 100" stroke={accent} strokeWidth="6" fill="none" strokeLinecap="round" />
+        <line x1="110" y1="100" x2="156" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <line x1="110" y1="100" x2="72" y2="124" stroke={stroke} strokeWidth="5" strokeLinecap="round" />
+        <path d="M110 56 Q142 38 158 58" stroke={accent} strokeWidth="4.5" fill="none" strokeLinecap="round" />
+        <text x="120" y="24" textAnchor="middle" fill={accent} fontSize="10" fontWeight="700">BREATHE & RELAX</text>
+      </g>
+    ),
+  };
+
+  return (
+    <svg viewBox="0 0 240 140" className={className} role="img" aria-label={`Exercise illustration for ${pattern}`}>
+      {diagrams[pattern] || diagrams.pushup}
+    </svg>
+  );
+};
+
+// ============================================================================
+// COMPLETE EXERCISE DATABASE (Equipment-Free, Beginner-Safe, Teen-Appropriate)
+// ============================================================================
+const EXERCISES = [
+  {
+    id: 'wall-pushup',
+    name: 'Wall Push-Up',
+    category: 'Chest',
+    muscles: ['Chest', 'Shoulders', 'Triceps'],
+    difficulty: 'Easy',
+    pattern: 'pushup',
+    defaultRest: 45,
+    startPos: 'Stand facing a sturdy wall, hands slightly wider than shoulder-width at chest height.',
+    steps: ['Keep your body in a straight line from head to heels.', 'Bend your elbows slowly to bring your chest toward the wall.', 'Pause briefly, then press back smoothly to the start.'],
+    breathing: 'Inhale as you lower toward the wall, exhale as you press away.',
+    mistakes: ['Sagging hips or arching the lower back.', 'Flaring elbows straight out at 90 degrees.'],
+    safety: 'Keep wrists comfortable and step closer if it feels too challenging.',
+    easier: null,
+    harder: 'incline-pushup',
+    purpose: 'Builds foundational pressing strength and scapular control.',
+    alternatives: ['incline-pushup', 'knee-pushup'],
+  },
+  {
+    id: 'incline-pushup',
+    name: 'Elevated / Counter Push-Up',
+    category: 'Chest',
+    muscles: ['Chest', 'Shoulders', 'Triceps'],
+    difficulty: 'Easy',
+    pattern: 'pushup',
+    defaultRest: 60,
+    startPos: 'Place hands on a stable, higher surface or use floor kneeling position if preferred (no furniture needed: use Knee Push-Up).',
+    steps: ['Brace your core and squeeze your glutes.', 'Lower chest with control until elbows reach about 45 degrees.', 'Push smoothly back to full arm extension.'],
+    breathing: 'Inhale down, exhale on the press.',
+    mistakes: ['Rushing the lowering phase.', 'Letting the head drop forward.'],
+    safety: 'If you have no sturdy surface, choose Knee Push-Ups or Wall Push-Ups instead.',
+    easier: 'wall-pushup',
+    harder: 'pushup',
+    purpose: 'Bridges the gap between wall push-ups and floor push-ups.',
+    alternatives: ['wall-pushup', 'knee-pushup', 'pushup'],
+  },
+  {
+    id: 'knee-pushup',
+    name: 'Knee Push-Up',
+    category: 'Chest',
+    muscles: ['Chest', 'Shoulders', 'Triceps', 'Abs'],
+    difficulty: 'Beginner',
+    pattern: 'pushup',
+    defaultRest: 60,
+    startPos: 'Start on hands and knees, hands under shoulders, forming a straight line from knees to shoulders.',
+    steps: ['Lower your chest slowly toward the floor with elbows tucked slightly.', 'Keep core tight so your hips do not sag.', 'Press back up smoothly without locking elbows hard.'],
+    breathing: 'Inhale on the way down, exhale as you press up.',
+    mistakes: ['Pushing hips back like a child’s pose.', 'Dropping chest too fast.'],
+    safety: 'Fold a towel under knees for comfort if training on a hard floor.',
+    easier: 'wall-pushup',
+    harder: 'pushup',
+    purpose: 'Develops controlled upper-body pressing strength on the floor.',
+    alternatives: ['wall-pushup', 'pushup', 'wide-pushup'],
+  },
+  {
+    id: 'pushup',
+    name: 'Standard Push-Up',
+    category: 'Chest',
+    muscles: ['Chest', 'Shoulders', 'Triceps', 'Abs'],
+    difficulty: 'Moderate',
+    pattern: 'pushup',
+    defaultRest: 75,
+    startPos: 'High plank position, hands slightly wider than shoulders, feet together or hip-width.',
+    steps: ['Keep your body in a rigid straight line.', 'Lower chest with control until just above the floor.', 'Press firmly through the palms back to the top.'],
+    breathing: 'Inhale down, exhale as you press up.',
+    mistakes: ['Hips sagging or piking up.', 'Half repetitions with poor control.'],
+    safety: 'Stop 2–3 reps before form breaks down; switch to Knee Push-Ups to finish sets cleanly.',
+    easier: 'knee-pushup',
+    harder: 'diamond-pushup',
+    purpose: 'Primary bodyweight horizontal pressing exercise.',
+    alternatives: ['knee-pushup', 'wall-pushup', 'wide-pushup'],
+  },
+  {
+    id: 'wide-pushup',
+    name: 'Wide-Grip Push-Up',
+    category: 'Chest',
+    muscles: ['Chest', 'Shoulders'],
+    difficulty: 'Moderate',
+    pattern: 'pushup',
+    defaultRest: 75,
+    startPos: 'Start in a plank or kneeling push-up position with hands wider than shoulder-width.',
+    steps: ['Lower chest smoothly between your hands.', 'Maintain a braced core and neutral neck.', 'Press back up smoothly.'],
+    breathing: 'Inhale down, exhale up.',
+    mistakes: ['Going too wide and straining the shoulders.', 'Arching the lower back.'],
+    safety: 'Keep hand width comfortable; switch to Standard or Knee Push-Ups if shoulders feel pinched.',
+    easier: 'knee-pushup',
+    harder: 'diamond-pushup',
+    purpose: 'Increases chest emphasis during horizontal pressing.',
+    alternatives: ['pushup', 'knee-pushup'],
+  },
+  {
+    id: 'diamond-pushup',
+    name: 'Close-Grip / Diamond Push-Up',
+    category: 'Triceps',
+    muscles: ['Triceps', 'Chest', 'Shoulders'],
+    difficulty: 'Challenging',
+    pattern: 'pushup',
+    defaultRest: 75,
+    startPos: 'High plank (or kneeling) with thumbs and index fingers close together under the chest.',
+    steps: ['Keep elbows close to your torso as you lower.', 'Touch chest gently near your hands.', 'Press back up focusing on triceps engagement.'],
+    breathing: 'Inhale down, exhale up.',
+    mistakes: ['Letting elbows flare wide.', 'Sagging hips.'],
+    safety: 'Can be performed on knees to protect wrists and maintain clean form.',
+    easier: 'pushup',
+    harder: null,
+    purpose: 'Targets triceps strongly with zero equipment.',
+    alternatives: ['pushup', 'knee-pushup', 'tricep-extension-floor'],
+  },
+  {
+    id: 'tricep-extension-floor',
+    name: 'Kneeling Tricep Press-Up',
+    category: 'Triceps',
+    muscles: ['Triceps', 'Shoulders', 'Abs'],
+    difficulty: 'Beginner',
+    pattern: 'pushup',
+    defaultRest: 60,
+    startPos: 'Kneel with forearms resting flat on the floor, hands shoulder-width apart.',
+    steps: ['Press firmly through your palms to lift your elbows off the floor.', 'Keep your body straight from knees to head.', 'Lower forearms slowly back to the floor.'],
+    breathing: 'Exhale as you press up, inhale on the slow lower.',
+    mistakes: ['Shrugging shoulders up toward ears.', 'Moving hips back and forth.'],
+    safety: 'Move slowly to keep tension on the triceps and protect elbows.',
+    easier: 'wall-pushup',
+    harder: 'diamond-pushup',
+    purpose: 'Safe floor-based triceps isolation without needing a bench or chair.',
+    alternatives: ['knee-pushup', 'diamond-pushup'],
+  },
+  {
+    id: 'pike-pushup',
+    name: 'Pike Push-Up',
+    category: 'Shoulders',
+    muscles: ['Shoulders', 'Triceps', 'Abs'],
+    difficulty: 'Moderate',
+    pattern: 'pike',
+    defaultRest: 75,
+    startPos: 'Start in a downward-dog / inverted-V shape with hips high and hands shoulder-width apart.',
+    steps: ['Bend elbows to lower the crown of your head forward between your hands.', 'Keep hips elevated.', 'Press back up to the inverted-V start position.'],
+    breathing: 'Inhale lowering, exhale pressing overhead.',
+    mistakes: ['Dropping straight down instead of slightly forward.', 'Rounding the neck awkwardly.'],
+    safety: 'Start with partial range of motion until shoulder strength builds.',
+    easier: 'scapular-pushup',
+    harder: null,
+    purpose: 'Develops vertical overhead pressing strength without weights.',
+    alternatives: ['arm-circles', 'scapular-pushup', 'pushup'],
+  },
+  {
+    id: 'arm-circles',
+    name: 'Controlled Arm Circles & Y-Raises',
+    category: 'Shoulders',
+    muscles: ['Shoulders', 'Back'],
+    difficulty: 'Easy',
+    pattern: 'stretch',
+    defaultRest: 30,
+    startPos: 'Stand tall with feet hip-width apart and arms extended out to the sides.',
+    steps: ['Make slow, controlled small circles forward for half the set.', 'Reverse direction for the second half.', 'Keep shoulders relaxed down away from ears.'],
+    breathing: 'Steady, calm breathing throughout.',
+    mistakes: ['Spinning arms too fast with momentum.', 'Arching the lower back.'],
+    safety: 'Great for warm-ups and lighter shoulder conditioning.',
+    easier: null,
+    harder: 'pike-pushup',
+    purpose: 'Improves shoulder endurance, joint awareness, and warm-up readiness.',
+    alternatives: ['scapular-pushup', 'pike-pushup'],
+  },
+  {
+    id: 'scapular-pushup',
+    name: 'Scapular Push-Up',
+    category: 'Back',
+    muscles: ['Back', 'Shoulders', 'Abs'],
+    difficulty: 'Easy',
+    pattern: 'plank',
+    defaultRest: 45,
+    startPos: 'Start in a high plank or kneeling plank with straight arms.',
+    steps: ['Keep arms completely straight.', 'Let your shoulder blades glide gently together.', 'Press the floor away to spread your shoulder blades apart.'],
+    breathing: 'Inhale as shoulder blades come together, exhale pressing away.',
+    mistakes: ['Bending the elbows.', 'Dropping the hips.'],
+    safety: 'Small, controlled movement that supports healthy posture.',
+    easier: null,
+    harder: 'pike-pushup',
+    purpose: 'Strengthens serratus anterior and upper-back stabilizers.',
+    alternatives: ['prone-ytw', 'superman'],
+  },
+  {
+    id: 'prone-ytw',
+    name: 'Prone Y-T-W Raises',
+    category: 'Back',
+    muscles: ['Back', 'Shoulders', 'Lower Back'],
+    difficulty: 'Beginner',
+    pattern: 'superman',
+    defaultRest: 60,
+    startPos: 'Lie face down on the floor with forehead resting gently down or slightly lifted.',
+    steps: ['Lift straight arms into a Y shape for 2 seconds and lower.', 'Move arms out to a T shape and squeeze shoulder blades.', 'Bend elbows into a W shape and lift gently.'],
+    breathing: 'Exhale on each lift, inhale as you lower.',
+    mistakes: ['Craning the neck upward.', 'Using fast, jerky motions.'],
+    safety: 'Note: Floor-based back exercises build endurance and posture, though they cannot replace weighted pulling.',
+    easier: 'superman',
+    harder: null,
+    purpose: 'Targets mid-back, rear delts, and postural muscles without equipment.',
+    alternatives: ['superman', 'scapular-pushup'],
+  },
+  {
+    id: 'superman',
+    name: 'Superman Hold / Lift',
+    category: 'Lower Back',
+    muscles: ['Lower Back', 'Back', 'Glutes'],
+    difficulty: 'Beginner',
+    pattern: 'superman',
+    defaultRest: 60,
+    startPos: 'Lie face down with arms extended forward and legs straight.',
+    steps: ['Gently lift chest, arms, and legs a few inches off the floor.', 'Keep gaze down toward the floor to protect the neck.', 'Hold briefly, then lower with control.'],
+    breathing: 'Breathe steadily—never hold your breath.',
+    mistakes: ['Hyperextending the lower back forcefully.', 'Lifting the head too high.'],
+    safety: 'Stop immediately if you feel lower-back pinching; try Bird-Dog instead.',
+    easier: 'bird-dog',
+    harder: 'prone-ytw',
+    purpose: 'Strengthens the posterior chain and lower back safely.',
+    alternatives: ['bird-dog', 'prone-ytw', 'glute-bridge'],
+  },
+  {
+    id: 'isometric-bicep-hold',
+    name: 'Self-Resistance Isometric Curl',
+    category: 'Biceps',
+    muscles: ['Biceps', 'Forearms'],
+    difficulty: 'Easy',
+    pattern: 'calf',
+    defaultRest: 45,
+    startPos: 'Stand or sit tall. Place one palm firmly against the opposite upturned wrist/forearm.',
+    steps: ['Actively curl the lower arm upward while the top hand gives steady downward resistance.', 'Hold strong, controlled tension for 10–15 seconds per side.', 'Switch arms and repeat.'],
+    breathing: 'Breathe calmly throughout the contraction.',
+    mistakes: ['Shrugging shoulders up.', 'Holding breath during tension.'],
+    safety: 'Equipment-free training limits biceps loading; self-resistance provides safe introductory muscle activation.',
+    easier: null,
+    harder: null,
+    purpose: 'Provides safe, zero-equipment biceps and forearm activation.',
+    alternatives: ['forearm-squeeze'],
+  },
+  {
+    id: 'forearm-squeeze',
+    name: 'Isometric Fist & Forearm Squeeze',
+    category: 'Forearms',
+    muscles: ['Forearms', 'Biceps'],
+    difficulty: 'Easy',
+    pattern: 'calf',
+    defaultRest: 30,
+    startPos: 'Stand tall with arms bent at 90 degrees in front of you.',
+    steps: ['Press palms together firmly in front of your chest for 10–15 seconds.', 'Keep wrists neutral and shoulders relaxed.', 'Open and shake out fingers gently between sets.'],
+    breathing: 'Steady, relaxed breathing.',
+    mistakes: ['Tensing the neck and jaw.'],
+    safety: 'Builds grip awareness and forearm endurance safely.',
+    easier: null,
+    harder: 'isometric-bicep-hold',
+    purpose: 'Activates forearms, grip muscles, and chest stabilizers.',
+    alternatives: ['isometric-bicep-hold'],
+  },
+  {
+    id: 'bodyweight-squat',
+    name: 'Bodyweight Squat',
+    category: 'Quadriceps',
+    muscles: ['Quadriceps', 'Glutes', 'Hamstrings', 'Abs'],
+    difficulty: 'Beginner',
+    pattern: 'squat',
+    defaultRest: 60,
+    startPos: 'Stand with feet shoulder-width apart, toes turned slightly out.',
+    steps: ['Send hips back and bend knees simultaneously.', 'Lower with control until thighs are comfortable or near parallel.', 'Drive through mid-foot and heels to stand tall.'],
+    breathing: 'Inhale as you descend, exhale as you stand up.',
+    mistakes: ['Knees caving inward.', 'Heels lifting off the floor.'],
+    safety: 'Use a partial range of motion if your ankles or knees feel stiff.',
+    easier: 'supported-squat',
+    harder: 'tempo-squat',
+    purpose: 'Foundational lower-body strength and mobility pattern.',
+    alternatives: ['supported-squat', 'tempo-squat', 'wall-sit'],
+  },
+  {
+    id: 'supported-squat',
+    name: 'Quarter / Controlled-Range Squat',
+    category: 'Quadriceps',
+    muscles: ['Quadriceps', 'Glutes'],
+    difficulty: 'Easy',
+    pattern: 'squat',
+    defaultRest: 45,
+    startPos: 'Stand tall with feet shoulder-width apart, arms extended forward for balance.',
+    steps: ['Hinge hips slightly back and lower only halfway down.', 'Pause for 1 second with good balance.', 'Stand back up smoothly.'],
+    breathing: 'Inhale down, exhale up.',
+    mistakes: ['Leaning far forward onto toes.'],
+    safety: 'No chair or furniture needed—ideal for building confidence and balance.',
+    easier: null,
+    harder: 'bodyweight-squat',
+    purpose: 'Accessible squat variation for beginners mastering control.',
+    alternatives: ['bodyweight-squat', 'wall-sit'],
+  },
+  {
+    id: 'tempo-squat',
+    name: 'Slow-Tempo Squat (3-1-1)',
+    category: 'Quadriceps',
+    muscles: ['Quadriceps', 'Glutes', 'Abs'],
+    difficulty: 'Moderate',
+    pattern: 'squat',
+    defaultRest: 75,
+    startPos: 'Stand tall with feet shoulder-width apart.',
+    steps: ['Take 3 full seconds to lower into your squat.', 'Pause calmly at the bottom for 1 second.', 'Stand up smoothly in 1 second.'],
+    breathing: 'Inhale slowly on the 3-second descent, exhale standing up.',
+    mistakes: ['Counting too fast.', 'Relaxing core tension at the bottom.'],
+    safety: 'Increases challenge through time-under-tension without adding external weight.',
+    easier: 'bodyweight-squat',
+    harder: 'wall-sit',
+    purpose: 'Builds leg strength and control safely without weights.',
+    alternatives: ['bodyweight-squat', 'wall-sit'],
+  },
+  {
+    id: 'wall-sit',
+    name: 'Wall Sit Hold',
+    category: 'Quadriceps',
+    muscles: ['Quadriceps', 'Glutes'],
+    difficulty: 'Beginner',
+    pattern: 'squat',
+    defaultRest: 60,
+    startPos: 'Stand with your back flat against a wall and feet walked forward.',
+    steps: ['Slide down until knees are bent comfortably (aim toward 90 degrees).', 'Keep lower back gently pressed against the wall.', 'Hold for the prescribed time with steady breathing.'],
+    breathing: 'Calm, rhythmic breathing.',
+    mistakes: ['Resting hands on thighs.', 'Letting knees shift inward.'],
+    safety: 'Start higher up the wall if you feel knee discomfort.',
+    easier: 'supported-squat',
+    harder: 'tempo-squat',
+    purpose: 'Builds isometric quadriceps endurance.',
+    alternatives: ['bodyweight-squat', 'supported-squat'],
+  },
+  {
+    id: 'reverse-lunge',
+    name: 'Reverse Lunge',
+    category: 'Quadriceps',
+    muscles: ['Quadriceps', 'Glutes', 'Hamstrings'],
+    difficulty: 'Beginner',
+    pattern: 'lunge',
+    defaultRest: 60,
+    startPos: 'Stand tall with feet hip-width apart, hands on hips or out for balance.',
+    steps: ['Step one foot straight backward.', 'Lower back knee slowly toward the floor with an upright torso.', 'Push through the front heel to return to standing.'],
+    breathing: 'Inhale stepping back, exhale pushing up.',
+    mistakes: ['Letting front knee cave inward.', 'Taking too narrow a stance.'],
+    safety: 'Step lightly so the back knee never slams into the floor.',
+    easier: 'split-squat',
+    harder: null,
+    purpose: 'Develops single-leg balance, coordination, and leg strength.',
+    alternatives: ['split-squat', 'bodyweight-squat'],
+  },
+  {
+    id: 'split-squat',
+    name: 'Static Split Squat',
+    category: 'Quadriceps',
+    muscles: ['Quadriceps', 'Glutes'],
+    difficulty: 'Easy',
+    pattern: 'lunge',
+    defaultRest: 60,
+    startPos: 'Take a comfortable staggered stance with one foot forward and one foot back.',
+    steps: ['Lower straight down until both knees bend comfortably.', 'Keep front heel planted flat.', 'Press up smoothly and finish all reps before switching legs.'],
+    breathing: 'Inhale down, exhale up.',
+    mistakes: ['Leaning excessively forward.'],
+    safety: 'Easier to balance than moving lunges.',
+    easier: 'supported-squat',
+    harder: 'reverse-lunge',
+    purpose: 'Great beginner unilateral leg builder.',
+    alternatives: ['reverse-lunge', 'bodyweight-squat'],
+  },
+  {
+    id: 'glute-bridge',
+    name: 'Glute Bridge',
+    category: 'Glutes',
+    muscles: ['Glutes', 'Hamstrings', 'Lower Back'],
+    difficulty: 'Easy',
+    pattern: 'bridge',
+    defaultRest: 60,
+    startPos: 'Lie on your back, knees bent, feet flat on the floor hip-width apart.',
+    steps: ['Press heels into the floor and lift hips until knees, hips, and shoulders align.', 'Squeeze glutes firmly at the top for 1–2 seconds.', 'Lower hips slowly back down.'],
+    breathing: 'Exhale lifting hips, inhale lowering.',
+    mistakes: ['Overarching the lower back at the top.', 'Pushing through toes instead of heels.'],
+    safety: 'Gentle on the spine and knees.',
+    easier: null,
+    harder: 'single-leg-bridge',
+    purpose: 'Activates and strengthens glutes and hamstrings.',
+    alternatives: ['single-leg-bridge', 'superman'],
+  },
+  {
+    id: 'single-leg-bridge',
+    name: 'Single-Leg Glute Bridge',
+    category: 'Hamstrings',
+    muscles: ['Glutes', 'Hamstrings', 'Abs'],
+    difficulty: 'Moderate',
+    pattern: 'bridge',
+    defaultRest: 60,
+    startPos: 'Lie on your back in bridge setup, extending one leg straight or keeping knee bent off the floor.',
+    steps: ['Press firmly through the planted heel to lift hips.', 'Keep pelvis level without tilting.', 'Lower smoothly and switch legs after the set.'],
+    breathing: 'Exhale up, inhale down.',
+    mistakes: ['Letting the unsupported hip drop.'],
+    safety: 'Switch to two-leg Glute Bridge if form slips.',
+    easier: 'glute-bridge',
+    harder: null,
+    purpose: 'Challenges hamstrings and glutes unilaterally without equipment.',
+    alternatives: ['glute-bridge'],
+  },
+  {
+    id: 'calf-raise',
+    name: 'Standing Calf Raise',
+    category: 'Calves',
+    muscles: ['Calves'],
+    difficulty: 'Easy',
+    pattern: 'calf',
+    defaultRest: 45,
+    startPos: 'Stand tall with feet hip-width apart, weight evenly distributed.',
+    steps: ['Rise slowly onto the balls of your feet as high as comfortable.', 'Pause for 1 second at the top.', 'Lower heels down with control over 2 seconds.'],
+    breathing: 'Exhale rising, inhale lowering.',
+    mistakes: ['Bouncing rapidly at the bottom.'],
+    safety: 'Lightly touch a wall for balance if needed.',
+    easier: null,
+    harder: null,
+    purpose: 'Strengthens calves and supports ankle stability.',
+    alternatives: [],
+  },
+  {
+    id: 'forearm-plank',
+    name: 'Forearm Plank',
+    category: 'Abs',
+    muscles: ['Abs', 'Obliques', 'Shoulders'],
+    difficulty: 'Beginner',
+    pattern: 'plank',
+    defaultRest: 60,
+    startPos: 'Place forearms on the floor, elbows under shoulders, body in a straight line.',
+    steps: ['Brace your abs as if gently pulling ribs toward hips.', 'Squeeze glutes and quads.', 'Hold smoothly without holding your breath.'],
+    breathing: 'Short, steady breaths throughout.',
+    mistakes: ['Sagging lower back.', 'Hips rising too high.'],
+    safety: 'Can be done on knees to maintain clean spinal alignment.',
+    easier: 'dead-bug',
+    harder: 'side-plank',
+    purpose: 'Builds foundational anti-extension core stability.',
+    alternatives: ['dead-bug', 'bird-dog'],
+  },
+  {
+    id: 'dead-bug',
+    name: 'Dead Bug',
+    category: 'Abs',
+    muscles: ['Abs', 'Lower Back'],
+    difficulty: 'Easy',
+    pattern: 'core',
+    defaultRest: 45,
+    startPos: 'Lie on your back, arms straight up, knees bent at 90 degrees over hips.',
+    steps: ['Gently press your lower back flat against the floor.', 'Slowly extend opposite arm and leg away from center.', 'Return to start and switch sides.'],
+    breathing: 'Exhale as arm and leg extend, inhale returning.',
+    mistakes: ['Lower back arching off the floor.'],
+    safety: 'One of the safest core exercises for beginners.',
+    easier: null,
+    harder: 'forearm-plank',
+    purpose: 'Teaches deep core bracing and limb coordination.',
+    alternatives: ['bird-dog', 'forearm-plank'],
+  },
+  {
+    id: 'bird-dog',
+    name: 'Bird-Dog',
+    category: 'Lower Back',
+    muscles: ['Lower Back', 'Abs', 'Glutes', 'Back'],
+    difficulty: 'Easy',
+    pattern: 'superman',
+    defaultRest: 45,
+    startPos: 'Start on hands and knees with wrists under shoulders and knees under hips.',
+    steps: ['Extend your right arm forward and left leg straight back.', 'Keep hips level and torso steady.', 'Pause 2 seconds, return smoothly, and switch sides.'],
+    breathing: 'Exhale on extension, inhale returning.',
+    mistakes: ['Arching lower back excessively.', 'Twisting the hips open.'],
+    safety: 'Great for posture and spine-friendly core strength.',
+    easier: null,
+    harder: 'superman',
+    purpose: 'Develops cross-body stability and posterior-chain control.',
+    alternatives: ['dead-bug', 'superman'],
+  },
+  {
+    id: 'side-plank',
+    name: 'Side Plank (Knees or Feet)',
+    category: 'Obliques',
+    muscles: ['Obliques', 'Abs', 'Shoulders'],
+    difficulty: 'Beginner',
+    pattern: 'plank',
+    defaultRest: 45,
+    startPos: 'Lie on your side propped on one forearm with elbow under shoulder.',
+    steps: ['Lift hips off the floor to form a straight line from head to knees (or feet).', 'Hold steadily without letting hips sag.', 'Switch sides after time is complete.'],
+    breathing: 'Calm, continuous breathing.',
+    mistakes: ['Collapsing into the supporting shoulder.'],
+    safety: 'Bend knees for an easier, shoulder-friendly version.',
+    easier: 'dead-bug',
+    harder: null,
+    purpose: 'Strengthens lateral core and obliques.',
+    alternatives: ['dead-bug', 'forearm-plank'],
+  },
+  {
+    id: 'cat-cow',
+    name: 'Cat-Cow Mobility Flow',
+    category: 'Mobility',
+    muscles: ['Back', 'Lower Back', 'Abs'],
+    difficulty: 'Easy',
+    pattern: 'stretch',
+    defaultRest: 20,
+    startPos: 'Start on hands and knees in a neutral tabletop position.',
+    steps: ['Inhale, gently drop belly and lift chest (Cow).', 'Exhale, round spine upward and tuck chin gently (Cat).', 'Flow slowly with your breath.'],
+    breathing: 'Sync every movement smoothly to inhale/exhale.',
+    mistakes: ['Forcing end ranges too quickly.'],
+    safety: 'Keep movements comfortable and smooth.',
+    easier: null,
+    harder: null,
+    purpose: 'Improves spinal mobility and relieves stiffness.',
+    alternatives: ['childs-pose', 'hip-flexor-stretch'],
+  },
+  {
+    id: 'childs-pose',
+    name: 'Child’s Pose Stretch',
+    category: 'Stretching',
+    muscles: ['Back', 'Lower Back', 'Shoulders'],
+    difficulty: 'Easy',
+    pattern: 'stretch',
+    defaultRest: 20,
+    startPos: 'Kneel on the floor, sit hips back toward heels, reach arms forward.',
+    steps: ['Rest forehead comfortably toward the floor.', 'Take slow, deep belly breaths into your back.', 'Relax shoulders and jaw.'],
+    breathing: 'Deep 4-second inhale, slow 5-second exhale.',
+    mistakes: ['Holding tension in the neck.'],
+    safety: 'Place a pillow or folded towel under knees if helpful.',
+    easier: null,
+    harder: null,
+    purpose: 'Promotes recovery, relaxation, and gentle back decompression.',
+    alternatives: ['cat-cow'],
+  },
+  {
+    id: 'hip-flexor-stretch',
+    name: 'Kneeling Hip Flexor Stretch',
+    category: 'Stretching',
+    muscles: ['Quadriceps', 'Glutes', 'Lower Back'],
+    difficulty: 'Easy',
+    pattern: 'lunge',
+    defaultRest: 20,
+    startPos: 'Half-kneeling position with one foot flat forward and the other knee resting down.',
+    steps: ['Tuck your tailbone gently under.', 'Shift hips forward slightly until you feel a mild stretch in the front of the back hip.', 'Hold calmly and switch sides.'],
+    breathing: 'Slow, relaxed breathing.',
+    mistakes: ['Arching the lower back instead of tucking the pelvis.'],
+    safety: 'Stretch only to mild tension, never sharp pain.',
+    easier: null,
+    harder: null,
+    purpose: 'Opens tight hips from sitting and supports squat posture.',
+    alternatives: ['childs-pose', 'cat-cow'],
+  },
+];
+
+const EXERCISE_MAP = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+
+// ============================================================================
+// 84-DAY (12-WEEK) PROGRAMME GENERATOR
+// Progressive across Phase 1 (Foundation), Phase 2 (Development), Phase 3 (Progression)
+// ============================================================================
+function getPhaseInfo(week) {
+  if (week <= 4) return { phase: 1, name: 'Phase 1: Foundation', desc: 'Develop technique, basic strength, coordination and movement control.' };
+  if (week <= 8) return { phase: 2, name: 'Phase 2: Development', desc: 'Gradually introduce progressions to build strength and endurance.' };
+  return { phase: 3, name: 'Phase 3: Progression', desc: 'Challenging yet safe bodyweight variations to elevate overall fitness.' };
+}
+
+function generateProgramme() {
+  const days = [];
+  const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  for (let week = 1; week <= 12; week++) {
+    const { phase, name: phaseName } = getPhaseInfo(week);
+    const isDeload = week === 4 || week === 8;
+    const baseSets = isDeload ? 2 : phase === 1 ? 2 : 3;
+    const restMod = isDeload ? 15 : 0;
+
+    for (let d = 0; d < 7; d++) {
+      const dayNumber = (week - 1) * 7 + (d + 1);
+      const weekday = dayNames[d];
+      const repBonus = isDeload ? 0 : (week - 1) % 4;
+
+      let title = '';
+      let focus = '';
+      let isRest = false;
+      let isUpper = false;
+      let estDuration = 25;
+      let warmup = ['30s Shoulder & Arm Circles', '30s Gentle Marching in Place', '45s Cat-Cow Mobility Flow'];
+      let cooldown = ['45s Child’s Pose Breathing', '45s Gentle Hip Flexor Stretch'];
+      let intensityNote = isDeload
+        ? 'Lighter recovery-focused week: stop with 3–4 smooth reps still in reserve.'
+        : 'Controlled technique: finish every set with 2–3 good reps still possible.';
+      let items = [];
+
+      if (d === 0) {
+        // Mon: Upper-body strength A
+        title = `Upper-Body Strength A${isDeload ? ' (Lighter)' : ''}`;
+        focus = 'Chest, Shoulders, Triceps, Upper Back';
+        isUpper = true;
+        estDuration = isDeload ? 20 : 25;
+        const pushId = phase === 1 ? 'knee-pushup' : phase === 2 ? 'pushup' : 'wide-pushup';
+        items = [
+          { exerciseId: pushId, sets: baseSets, reps: `${8 + repBonus}`, rest: 60 + restMod, isTime: false },
+          { exerciseId: 'scapular-pushup', sets: baseSets, reps: `${10 + repBonus}`, rest: 45 + restMod, isTime: false },
+          { exerciseId: phase === 1 ? 'arm-circles' : 'pike-pushup', sets: baseSets, reps: phase === 1 ? '35s' : `${6 + Math.floor(repBonus / 2)}`, rest: 60 + restMod, isTime: phase === 1 },
+          { exerciseId: 'prone-ytw', sets: baseSets, reps: `${8 + repBonus}`, rest: 60 + restMod, isTime: false },
+          { exerciseId: 'isometric-bicep-hold', sets: 2, reps: '15s / arm', rest: 40, isTime: true },
+        ];
+      } else if (d === 1) {
+        // Tue: Lower-body strength A
+        title = `Lower-Body Strength A${isDeload ? ' (Lighter)' : ''}`;
+        focus = 'Quadriceps, Glutes, Hamstrings, Calves';
+        estDuration = isDeload ? 20 : 26;
+        const squatId = phase === 1 ? 'bodyweight-squat' : 'tempo-squat';
+        items = [
+          { exerciseId: squatId, sets: baseSets, reps: `${10 + repBonus}`, rest: 60 + restMod, isTime: false },
+          { exerciseId: phase === 1 ? 'split-squat' : 'reverse-lunge', sets: baseSets, reps: `${8 + repBonus} / leg`, rest: 60 + restMod, isTime: false },
+          { exerciseId: phase === 3 ? 'single-leg-bridge' : 'glute-bridge', sets: baseSets, reps: `${10 + repBonus}`, rest: 50 + restMod, isTime: false },
+          { exerciseId: 'calf-raise', sets: baseSets, reps: `${12 + repBonus * 2}`, rest: 45, isTime: false },
+        ];
+      } else if (d === 2) {
+        // Wed: Core, stability & mobility
+        title = 'Core, Stability & Mobility';
+        focus = 'Abs, Obliques, Lower Back, Spine Mobility';
+        estDuration = 22;
+        items = [
+          { exerciseId: 'dead-bug', sets: baseSets, reps: `${8 + repBonus} / side`, rest: 45, isTime: false },
+          { exerciseId: 'forearm-plank', sets: baseSets, reps: `${20 + phase * 10}s`, rest: 50, isTime: true },
+          { exerciseId: 'bird-dog', sets: 2, reps: `${8 + repBonus} / side`, rest: 45, isTime: false },
+          { exerciseId: 'side-plank', sets: 2, reps: `${15 + phase * 5}s / side`, rest: 45, isTime: true },
+          { exerciseId: 'cat-cow', sets: 2, reps: '45s', rest: 20, isTime: true },
+        ];
+      } else if (d === 3) {
+        // Thu: Upper-body strength B
+        title = `Upper-Body Strength B${isDeload ? ' (Lighter)' : ''}`;
+        focus = 'Chest, Triceps, Forearms, Back Posture';
+        isUpper = true;
+        estDuration = isDeload ? 20 : 25;
+        items = [
+          { exerciseId: phase === 1 ? 'wall-pushup' : 'pushup', sets: baseSets, reps: `${10 + repBonus}`, rest: 60 + restMod, isTime: false },
+          { exerciseId: phase === 3 ? 'diamond-pushup' : 'tricep-extension-floor', sets: baseSets, reps: `${7 + repBonus}`, rest: 60 + restMod, isTime: false },
+          { exerciseId: 'superman', sets: baseSets, reps: `${8 + repBonus}`, rest: 50, isTime: false },
+          { exerciseId: 'forearm-squeeze', sets: 2, reps: '15s hold', rest: 35, isTime: true },
+        ];
+      } else if (d === 4) {
+        // Fri: Lower-body strength B
+        title = `Lower-Body Strength B${isDeload ? ' (Lighter)' : ''}`;
+        focus = 'Glutes, Hamstrings, Quadriceps, Balance';
+        estDuration = isDeload ? 20 : 26;
+        items = [
+          { exerciseId: 'reverse-lunge', sets: baseSets, reps: `${8 + repBonus} / leg`, rest: 60 + restMod, isTime: false },
+          { exerciseId: 'wall-sit', sets: baseSets, reps: `${25 + phase * 10}s`, rest: 60 + restMod, isTime: true },
+          { exerciseId: 'glute-bridge', sets: baseSets, reps: `${12 + repBonus}`, rest: 50, isTime: false },
+          { exerciseId: 'calf-raise', sets: baseSets, reps: `${14 + repBonus}`, rest: 40, isTime: false },
+        ];
+      } else if (d === 5) {
+        // Sat: Light full-body technique, mobility & conditioning
+        title = 'Full-Body Technique & Mobility';
+        focus = 'Movement Quality, Mobility, Light Conditioning';
+        estDuration = 20;
+        intensityNote = 'Keep effort light and smooth—today is for feeling great and moving well.';
+        items = [
+          { exerciseId: 'supported-squat', sets: 2, reps: '10', rest: 40, isTime: false },
+          { exerciseId: 'knee-pushup', sets: 2, reps: '8', rest: 45, isTime: false },
+          { exerciseId: 'bird-dog', sets: 2, reps: '8 / side', rest: 40, isTime: false },
+          { exerciseId: 'hip-flexor-stretch', sets: 2, reps: '30s / side', rest: 20, isTime: true },
+          { exerciseId: 'childs-pose', sets: 1, reps: '60s', rest: 15, isTime: true },
+        ];
+      } else {
+        // Sun: Complete recovery day
+        title = 'Complete Rest & Recovery Day';
+        focus = 'Recovery, Sleep, Hydration, Light Walking';
+        isRest = true;
+        estDuration = 0;
+        warmup = [];
+        cooldown = [];
+        intensityNote = 'Your muscles grow stronger during rest. Enjoy a relaxed day off.';
+        items = [];
+      }
+
+      days.push({
+        dayNumber,
+        week,
+        phase,
+        phaseName,
+        weekday,
+        title,
+        focus,
+        isRest,
+        isUpper,
+        isDeload,
+        estDuration,
+        warmup,
+        cooldown,
+        intensityNote,
+        items,
+      });
+    }
+  }
+  return days;
+}
+
+const PROGRAMME_DAYS = generateProgramme();
+
+// ============================================================================
+// EDUCATIONAL CONTENT (Teen-Appropriate, Zero Diet Culture / Supplements)
+// ============================================================================
+const NUTRITION_SECTIONS = [
+  { title: 'Balanced Meals', summary: 'Combine a source of protein, steady carbohydrates, colorful fruits or vegetables, and healthy fats at most meals.', examples: 'Dal with rice & vegetables, whole-wheat roti with paneer/eggs & salad, oats with milk & banana.' },
+  { title: 'Protein-Rich Foods', summary: 'Protein helps repair and build muscle tissue after training and supports healthy teenage growth.', examples: 'Eggs, milk, curd/yogurt, paneer, dal, chickpeas (chana), rajma, soy chunks, nuts, chicken, fish.' },
+  { title: 'Carbohydrates for Energy', summary: 'Carbs are your body’s primary fuel for movement, workouts, school, and recovery.', examples: 'Rice, whole-wheat roti, oats, potatoes, sweet potatoes, bananas, poha, idli, whole-grain bread.' },
+  { title: 'Healthy Fats', summary: 'Essential for brain development, hormone balance, and absorbing vitamins.', examples: 'Peanuts, almonds, walnuts, seeds, ghee in moderation, mustard/olive oil, avocado.' },
+  { title: 'Fruits & Vegetables', summary: 'Provide vitamins, minerals, fiber, and antioxidants that support immunity and recovery.', examples: 'Spinach, carrots, tomatoes, broccoli, guava, orange, apple, papaya, seasonal local produce.' },
+  { title: 'Hydration & Regular Meals', summary: 'Sip water regularly throughout the day—especially around workouts—and aim not to skip meals.', examples: 'Carry a water bottle to school; eat breakfast, lunch, a nutritious snack, and dinner steadily.' },
+];
+
+const FITNESS_GUIDES = [
+  { title: 'How Muscles & Strength Develop', body: 'When you practice controlled exercises, your muscles receive a gentle signal to adapt. During rest and sleep, your body repairs and strengthens those fibers so movements feel easier over time.' },
+  { title: 'Why Recovery & Sleep Matter', body: 'Aim for 8–10 hours of sleep as a teenager. Training creates the stimulus, while sleep, food, and rest days actually build your strength.' },
+  { title: 'Breathing During Exercise', body: 'Never hold your breath. A simple rule: exhale during the harder part (pressing up, standing up), and inhale slowly as you lower.' },
+  { title: 'Progressive Training Safely', body: 'Progress doesn’t mean rushing to harder moves. Adding 1 clean rep, slowing down the lowering phase, or improving form counts as real progress.' },
+  { title: 'Understanding Fatigue & Pain', body: 'Mild muscle tiredness is normal. Sharp, pinching, or joint pain is a signal to stop that movement immediately and check in with a trusted adult or healthcare professional.' },
+];
+
+const ACHIEVEMENTS_DEF = [
+  { id: 'first-workout', title: 'First Workout', desc: 'Complete your very first session.', check: (s) => s.totalCompleted >= 1 },
+  { id: 'three-sessions', title: 'Three Sessions', desc: 'Build early momentum with 3 workouts.', check: (s) => s.totalCompleted >= 3 },
+  { id: 'first-week', title: 'First Complete Week', desc: 'Finish 6 workouts across your training week.', check: (s) => s.totalCompleted >= 6 },
+  { id: 'ten-workouts', title: 'Ten Workouts', desc: 'Double-digit consistency achieved.', check: (s) => s.totalCompleted >= 10 },
+  { id: 'twenty-workouts', title: 'Twenty Workouts', desc: 'You’re turning fitness into a real habit.', check: (s) => s.totalCompleted >= 20 },
+  { id: 'halfway', title: 'Halfway Milestone', desc: 'Reach Day 42 of the 12-week programme.', check: (s) => s.highestDay >= 42 },
+  { id: 'streak-7', title: 'Consistency Milestone', desc: 'Log a 7-day active streak.', check: (s) => s.bestStreak >= 7 },
+  { id: 'programme-done', title: 'Programme Completed', desc: 'Complete the full 84-day BODYCRAFT journey.', check: (s) => s.totalCompleted >= 72 },
+];
+
+// ============================================================================
+// WEB AUDIO API BEEP UTILITY (100% Offline)
+// ============================================================================
+function playBeep(freq = 660, duration = 0.16) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.value = 0.12;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch (e) {
+    // Gracefully ignore audio restrictions
+  }
+}
+
+// ============================================================================
+// DEFAULT STATE
+// ============================================================================
+const getTodayISO = () => new Date().toISOString().split('T')[0];
+
+const DEFAULT_STATE = {
+  version: APP_VERSION,
+  onboarded: false,
+  profile: {
+    name: 'Athlete',
+    age: 16,
+    heightCm: 181,
+    experience: 'Beginner',
+    location: 'Home',
+    equipment: 'None',
+    durationPref: '20–30 min',
+    weeklyDays: 6,
+    startDate: getTodayISO(),
+  },
+  settings: {
+    theme: 'dark',
+    accent: '#B9F66A',
+    defaultRest: 60,
+    sound: true,
+    vibration: true,
+    reminders: true,
+    reminderTime: '17:30',
+    reducedMotion: false,
+    textScale: 'normal',
+  },
+  completedDays: {}, // { [dayNumber]: { date, durationSec, setsCompleted, totalReps, readiness } }
+  rescheduledDays: {}, // { [dayNumber]: isoDate }
+  substitutions: {}, // { [originalExerciseId]: replacementExerciseId }
+  favorites: [],
+  readinessToday: 'normal',
+  activeSession: null, // Interrupted workout recovery
+};
+
+function loadInitialState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_STATE;
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_STATE,
+      ...parsed,
+      profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+      settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+    };
+  } catch {
+    return DEFAULT_STATE;
+  }
+}
+
+// ============================================================================
+// MAIN APP COMPONENT
+// ============================================================================
+export default function App() {
+  const [state, setState] = useState(loadInitialState);
+  const [tab, setTab] = useState('dashboard'); // dashboard | workout | library | calendar | analytics | recovery | learn | settings
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [selectedDayNum, setSelectedDayNum] = useState(1);
+  const [toast, setToast] = useState(null);
+
+  // Onboarding step state
+  const [onboardStep, setOnboardStep] = useState(0);
+
+  // Exercise Library filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [showFavOnly, setShowFavOnly] = useState(false);
+  const [exerciseModal, setExerciseModal] = useState(null);
+
+  // Replace Exercise Modal
+  const [replaceTarget, setReplaceTarget] = useState(null);
+
+  // End Workout Confirm Modal
+  const [showEndConfirm, setShowEndConfirm] = useState(false);
+
+  // Backup Import Preview Modal
+  const [importPreview, setImportPreview] = useState(null);
+
+  // Learn tab sub-section
+  const [learnTab, setLearnTab] = useState('nutrition');
+
+  // Offline Guide modal
+  const [showOfflineGuide, setShowOfflineGuide] = useState(false);
+
+  // Smart Rest Timer state (timestamp-based for background suspension resistance)
+  const [restEndTs, setRestEndTs] = useState(null);
+  const [restRemaining, setRestRemaining] = useState(0);
+  const [workoutElapsed, setWorkoutElapsed] = useState(0);
+  const fileInputRef = useRef(null);
+
+  const showToast = useCallback((msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  // Persist state locally
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // storage full or restricted
+    }
+  }, [state]);
+
+  // Listen to Online / Offline status
+  useEffect(() => {
+    const on = () => setIsOnline(true);
+    const off = () => setIsOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+
+  // Determine current programme day from startDate
+  const currentDayNumber = useMemo(() => {
+    const start = new Date(state.profile.startDate || getTodayISO());
+    const now = new Date();
+    const diffDays = Math.floor((now.setHours(0, 0, 0, 0) - start.setHours(0, 0, 0, 0)) / 86400000);
+    return Math.min(84, Math.max(1, diffDays + 1));
+  }, [state.profile.startDate]);
+
+  useEffect(() => {
+    setSelectedDayNum(currentDayNumber);
+  }, [currentDayNumber]);
+
+  // Rest timer ticker
+  useEffect(() => {
+    if (!restEndTs) return;
+    const id = setInterval(() => {
+      const rem = Math.max(0, Math.ceil((restEndTs - Date.now()) / 1000));
+      setRestRemaining(rem);
+      if (rem === 0) {
+        setRestEndTs(null);
+        if (state.settings.sound) playBeep(880, 0.25);
+        if (state.settings.vibration && navigator.vibrate) navigator.vibrate([120, 60, 120]);
+        showToast('Rest complete — ready for your next set!');
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [restEndTs, state.settings.sound, state.settings.vibration, showToast]);
+
+  // Elapsed workout timer
+  useEffect(() => {
+    if (!state.activeSession || state.activeSession.paused) return;
+    const id = setInterval(() => {
+      setWorkoutElapsed(Math.floor((Date.now() - state.activeSession.startedAt) / 1000));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [state.activeSession]);
+
+  // Analytics computed strictly from real locally stored data
+  const analytics = useMemo(() => {
+    const entries = Object.entries(state.completedDays);
+    const totalCompleted = entries.length;
+    const totalSets = entries.reduce((sum, [, v]) => sum + (v.setsCompleted || 0), 0);
+    const totalReps = entries.reduce((sum, [, v]) => sum + (v.totalReps || 0), 0);
+    const totalMinutes = Math.round(entries.reduce((sum, [, v]) => sum + (v.durationSec || 0), 0) / 60);
+    const highestDay = entries.reduce((max, [k]) => Math.max(max, Number(k)), 0);
+
+    // Scheduled active days so far (excluding Sundays)
+    const activeDaysSoFar = PROGRAMME_DAYS.slice(0, currentDayNumber).filter((d) => !d.isRest).length;
+    const consistencyPct = activeDaysSoFar > 0 ? Math.min(100, Math.round((totalCompleted / activeDaysSoFar) * 100)) : 0;
+
+    // Weekly activity bars (last 7 days of programme)
+    const weekStart = Math.max(1, currentDayNumber - 6);
+    const recentWeek = PROGRAMME_DAYS.slice(weekStart - 1, currentDayNumber).map((d) => ({
+      label: d.weekday.slice(0, 3),
+      done: !!state.completedDays[d.dayNumber],
+      isRest: d.isRest,
+      sets: state.completedDays[d.dayNumber]?.setsCompleted || 0,
+    }));
+
+    // Simple streak calculation
+    let bestStreak = 0;
+    let cur = 0;
+    for (let i = 1; i <= 84; i++) {
+      const d = PROGRAMME_DAYS[i - 1];
+      if (state.completedDays[i] || (d.isRest && cur > 0)) {
+        cur += state.completedDays[i] ? 1 : 0;
+        if (cur > bestStreak) bestStreak = cur;
+      } else if (!d.isRest && i <= currentDayNumber) {
+        cur = 0;
+      }
+    }
+
+    return {
+      totalCompleted,
+      totalSets,
+      totalReps,
+      totalMinutes,
+      highestDay,
+      consistencyPct,
+      recentWeek,
+      bestStreak,
+      programmePct: Math.round((totalCompleted / 72) * 100), // 72 active days in 12 weeks
+    };
+  }, [state.completedDays, currentDayNumber]);
+
+  const unlockedAchievements = useMemo(
+    () => ACHIEVEMENTS_DEF.filter((a) => a.check(analytics)),
+    [analytics]
+  );
+
+  // Theme colors
+  const isDark = state.settings.theme === 'dark';
+  const accent = state.settings.accent || '#B9F66A';
+  const accentText = '#101210';
+  const bgStyle = {
+    backgroundColor: isDark ? '#101210' : '#F4F6F3',
+    color: isDark ? '#FFFFFF' : '#111512',
+    fontSize: state.settings.textScale === 'large' ? '17px' : '15px',
+  };
+  const cardCls = isDark
+    ? 'bg-[#1B201C] border border-[#303730] rounded-2xl'
+    : 'bg-white border border-[#DCE2DA] rounded-2xl shadow-sm';
+  const mutedCls = isDark ? 'text-[#929A92]' : 'text-[#5C665E]';
+
+  // Helper to get effective exercise (with saved substitutions)
+  const getEffectiveExercise = (id) => {
+    const mappedId = state.substitutions[id] || id;
+    return EXERCISE_MAP[mappedId] || EXERCISE_MAP[id];
+  };
+
+  // Start Workout
+  const startWorkout = (dayNum) => {
+    const day = PROGRAMME_DAYS[dayNum - 1];
+    if (!day || day.isRest) {
+      showToast('Today is a scheduled rest day. Enjoy your recovery!');
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      activeSession: {
+        dayNumber: dayNum,
+        exerciseIdx: 0,
+        completedSets: {}, // { [exerciseIdx]: count }
+        startedAt: Date.now(),
+        paused: false,
+      },
+    }));
+    setWorkoutElapsed(0);
+    setRestEndTs(null);
+    setRestRemaining(0);
+    setTab('workout');
+  };
+
+  const completeCurrentSet = () => {
+    const session = state.activeSession;
+    if (!session) return;
+    const day = PROGRAMME_DAYS[session.dayNumber - 1];
+    const item = day.items[session.exerciseIdx];
+    const doneCount = (session.completedSets[session.exerciseIdx] || 0) + 1;
+    const updatedSets = { ...session.completedSets, [session.exerciseIdx]: doneCount };
+
+    if (state.settings.sound) playBeep(620, 0.12);
+    if (state.settings.vibration && navigator.vibrate) navigator.vibrate(60);
+
+    // Move to next exercise if sets finished
+    let nextIdx = session.exerciseIdx;
+    if (doneCount >= item.sets) {
+      if (session.exerciseIdx < day.items.length - 1) {
+        nextIdx = session.exerciseIdx + 1;
+        showToast('Exercise complete! Moving to next.');
+      } else {
+        // Finish workout!
+        finishWorkout(day, updatedSets);
+        return;
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      activeSession: {
+        ...prev.activeSession,
+        completedSets: updatedSets,
+        exerciseIdx: nextIdx,
+      },
+    }));
+
+    // Start rest timer
+    const restSec = item.rest || state.settings.defaultRest || 60;
+    setRestRemaining(restSec);
+    setRestEndTs(Date.now() + restSec * 1000);
+  };
+
+  const finishWorkout = (day, completedSetsObj) => {
+    const setsCompleted = Object.values(completedSetsObj).reduce((a, b) => a + b, 0);
+    const totalReps = setsCompleted * 10; // conservative estimate when timed/mixed
+    const durationSec = Math.max(60, Math.floor((Date.now() - (state.activeSession?.startedAt || Date.now())) / 1000));
+
+    setState((prev) => ({
+      ...prev,
+      activeSession: null,
+      completedDays: {
+        ...prev.completedDays,
+        [day.dayNumber]: {
+          date: getTodayISO(),
+          durationSec,
+          setsCompleted,
+          totalReps,
+          readiness: prev.readinessToday,
+        },
+      },
+    }));
+    setRestEndTs(null);
+    setRestRemaining(0);
+    if (state.settings.sound) playBeep(880, 0.3);
+    showToast(`Workout complete! Day ${day.dayNumber} saved locally.`);
+    setTab('dashboard');
+  };
+
+  const exportBackup = () => {
+    try {
+      const payload = JSON.stringify({ ...state, exportedAt: new Date().toISOString() }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bodycraft-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exported successfully.');
+    } catch {
+      showToast('Could not export backup.');
+    }
+  };
+
+  const handleImportFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed.profile || !parsed.completedDays) {
+          showToast('Invalid backup file structure.');
+          return;
+        }
+        setImportPreview(parsed);
+      } catch {
+        showToast('Could not read JSON backup file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const confirmRestore = () => {
+    if (!importPreview) return;
+    setState({
+      ...DEFAULT_STATE,
+      ...importPreview,
+      profile: { ...DEFAULT_STATE.profile, ...(importPreview.profile || {}) },
+      settings: { ...DEFAULT_STATE.settings, ...(importPreview.settings || {}) },
+    });
+    setImportPreview(null);
+    showToast('Data restored successfully!');
+  };
+
+  const toggleFavorite = (id) => {
+    setState((prev) => ({
+      ...prev,
+      favorites: prev.favorites.includes(id)
+        ? prev.favorites.filter((x) => x !== id)
+        : [...prev.favorites, id],
+    }));
+  };
+
+  const formatTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  // ============================================================================
+  // ONBOARDING SCREEN (First Launch)
+  // ============================================================================
+  if (!state.onboarded) {
+    const steps = [
+      {
+        title: 'BODYCRAFT',
+        subtitle: 'ULTIMATE EDITION',
+        body: (
+          <div className="text-center space-y-5 py-6">
+            <div className="w-20 h-20 mx-auto rounded-3xl flex items-center justify-center shadow-lg" style={{ backgroundColor: accent, color: accentText }}>
+              <Icon name="dumbbell" className="w-10 h-10" strokeWidth={2.5} />
+            </div>
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-tight">BODYCRAFT</h1>
+              <p className="text-xs font-bold tracking-[0.25em] mt-1" style={{ color: accent }}>
+                BUILD STRENGTH. BUILD CONSISTENCY.
+              </p>
+            </div>
+            <p className={`text-sm max-w-sm mx-auto leading-relaxed ${mutedCls}`}>
+              Your complete offline-first 12-week home fitness companion. Equipment-free, private, age-appropriate, and stored 100% locally on your device.
+            </p>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-[#303730]">
+              <Icon name="shield" className="w-3.5 h-3.5" /> No account • No ads • Works offline
+            </div>
+          </div>
+        ),
+      },
+      {
+        title: 'Your Profile',
+        subtitle: 'Pre-filled & editable anytime',
+        body: (
+          <div className="space-y-4">
+            <div>
+              <label className={`text-xs font-semibold block mb-1.5 ${mutedCls}`}>Display Name</label>
+              <input
+                type="text"
+                value={state.profile.name}
+                onChange={(e) => setState((p) => ({ ...p, profile: { ...p.profile, name: e.target.value } }))}
+                className="w-full px-4 py-3 rounded-xl bg-transparent border border-[#303730] focus:outline-none"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={`text-xs font-semibold block mb-1.5 ${mutedCls}`}>Age</label>
+                <input
+                  type="number"
+                  value={state.profile.age}
+                  onChange={(e) => setState((p) => ({ ...p, profile: { ...p.profile, age: Number(e.target.value) || 16 } }))}
+                  className="w-full px-4 py-3 rounded-xl bg-transparent border border-[#303730] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className={`text-xs font-semibold block mb-1.5 ${mutedCls}`}>Height (cm)</label>
+                <input
+                  type="number"
+                  value={state.profile.heightCm}
+                  onChange={(e) => setState((p) => ({ ...p, profile: { ...p.profile, heightCm: Number(e.target.value) || 181 } }))}
+                  className="w-full px-4 py-3 rounded-xl bg-transparent border border-[#303730] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+        ),
+      },
+      {
+        title: 'Training Setup',
+        subtitle: 'Experience, Equipment & Schedule',
+        body: (
+          <div className="space-y-3 text-sm">
+            {[
+              ['Experience', state.profile.experience],
+              ['Location', 'Home'],
+              ['Equipment', 'Absolutely None (Bodyweight Only)'],
+              ['Workout Duration', '20–30 minutes / session'],
+              ['Weekly Schedule', '6 Active Days (Mon–Sat) + 1 Complete Rest (Sun)'],
+              ['Programme Length', '12 Weeks (84 Days • 3 Phases)'],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between items-center py-2.5 px-3.5 rounded-xl border border-[#303730]">
+                <span className={mutedCls}>{k}</span>
+                <span className="font-semibold text-right">{v}</span>
+              </div>
+            ))}
+          </div>
+        ),
+      },
+      {
+        title: 'Start Date & Reminders',
+        subtitle: 'Ready to begin your 12-week plan',
+        body: (
+          <div className="space-y-4">
+            <div>
+              <label className={`text-xs font-semibold block mb-1.5 ${mutedCls}`}>Programme Start Date</label>
+              <input
+                type="date"
+                value={state.profile.startDate}
+                onChange={(e) => setState((p) => ({ ...p, profile: { ...p.profile, startDate: e.target.value } }))}
+                className="w-full px-4 py-3 rounded-xl bg-transparent border border-[#303730] focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center justify-between py-3 px-4 rounded-xl border border-[#303730]">
+              <div>
+                <p className="font-semibold text-sm">Daily Workout Reminder</p>
+                <p className={`text-xs ${mutedCls}`}>Local preference (offline)</p>
+              </div>
+              <button
+                onClick={() => setState((p) => ({ ...p, settings: { ...p.settings, reminders: !p.settings.reminders } }))}
+                className="w-12 h-7 rounded-full p-1 transition-colors"
+                style={{ backgroundColor: state.settings.reminders ? accent : '#303730' }}
+              >
+                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${state.settings.reminders ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+          </div>
+        ),
+      },
+    ];
+
+    return (
+      <div style={bgStyle} className="min-h-screen flex items-center justify-center p-4">
+        <div className={`w-full max-w-md p-6 ${cardCls}`}>
+          <div className="flex items-center justify-between mb-6">
+            <span className={`text-xs font-bold ${mutedCls}`}>STEP {onboardStep + 1} / {steps.length}</span>
+            <button
+              onClick={() => setState((p) => ({ ...p, onboarded: true }))}
+              className={`text-xs font-semibold hover:underline ${mutedCls}`}
+            >
+              Skip to Dashboard
+            </button>
+          </div>
+          <h2 className="text-xl font-bold">{steps[onboardStep].title}</h2>
+          <p className={`text-xs mb-5 ${mutedCls}`}>{steps[onboardStep].subtitle}</p>
+          {steps[onboardStep].body}
+          <div className="flex gap-3 mt-7">
+            {onboardStep > 0 && (
+              <button
+                onClick={() => setOnboardStep((s) => s - 1)}
+                className="flex-1 py-3.5 rounded-xl font-semibold border border-[#303730]"
+              >
+                Back
+              </button>
+            )}
+            <button
+              onClick={() => {
+                if (onboardStep < steps.length - 1) setOnboardStep((s) => s + 1);
+                else setState((p) => ({ ...p, onboarded: true }));
+              }}
+              className="flex-1 py-3.5 rounded-xl font-extrabold transition-transform active:scale-95"
+              style={{ backgroundColor: accent, color: accentText }}
+            >
+              {onboardStep < steps.length - 1 ? 'Continue' : 'Launch BODYCRAFT'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Current day object
+  const todayPlan = PROGRAMME_DAYS[currentDayNumber - 1];
+  const currentWeek = todayPlan.week;
+
+  // Navigation items
+  const navItems = [
+    { id: 'dashboard', label: 'Home', icon: 'home' },
+    { id: 'workout', label: 'Train', icon: 'dumbbell' },
+    { id: 'library', label: 'Library', icon: 'book' },
+    { id: 'calendar', label: 'Plan', icon: 'calendar' },
+    { id: 'analytics', label: 'Progress', icon: 'chart' },
+    { id: 'recovery', label: 'Recovery', icon: 'heart' },
+    { id: 'learn', label: 'Learn', icon: 'leaf' },
+    { id: 'settings', label: 'Settings', icon: 'settings' },
+  ];
+
+  // Filtered Library
+  const filteredExercises = EXERCISES.filter((ex) => {
+    const matchCat = selectedCategory === 'All' || ex.category === selectedCategory;
+    const matchFav = !showFavOnly || state.favorites.includes(ex.id);
+    const matchSearch =
+      !searchQuery ||
+      ex.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ex.muscles.some((m) => m.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchCat && matchFav && matchSearch;
+  });
+
+  // ============================================================================
+  // RENDER APP SHELL
+  // ============================================================================
+  return (
+    <div style={bgStyle} className="min-h-screen flex flex-col md:flex-row">
+      {/* Desktop Sidebar */}
+      <aside className={`hidden md:flex md:flex-col md:w-64 p-5 border-r ${isDark ? 'border-[#303730] bg-[#141714]' : 'border-[#DCE2DA] bg-white'} shrink-0`}>
+        <div className="flex items-center gap-3 mb-8">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: accent, color: accentText }}>
+            <Icon name="dumbbell" className="w-5 h-5" strokeWidth={2.5} />
+          </div>
+          <div>
+            <h1 className="font-extrabold tracking-tight leading-none">BODYCRAFT</h1>
+            <p className="text-[10px] font-bold tracking-widest mt-1" style={{ color: accent }}>ULTIMATE</p>
+          </div>
+        </div>
+        <nav className="space-y-1.5 flex-1">
+          {navItems.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setTab(item.id)}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                  active ? '' : `hover:opacity-80 ${mutedCls}`
+                }`}
+                style={active ? { backgroundColor: accent, color: accentText } : undefined}
+              >
+                <Icon name={item.icon} className="w-4 h-4" />
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="mt-auto pt-4 border-t border-[#303730]">
+          <p className={`text-[11px] ${mutedCls}`}>100% Local Storage</p>
+          <p className={`text-[11px] font-semibold mt-0.5`}>Week {currentWeek} • Day {currentDayNumber}/84</p>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
+        {/* Top Header */}
+        <header className={`sticky top-0 z-20 px-4 md:px-8 py-3.5 flex items-center justify-between border-b backdrop-blur-md ${isDark ? 'bg-[#101210]/90 border-[#303730]' : 'bg-[#F4F6F3]/90 border-[#DCE2DA]'}`}>
+          <div className="flex items-center gap-2.5 md:hidden">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: accent, color: accentText }}>
+              <Icon name="dumbbell" className="w-4 h-4" strokeWidth={2.5} />
+            </div>
+            <span className="font-extrabold tracking-tight text-sm">BODYCRAFT</span>
+          </div>
+          <div className="hidden md:block">
+            <p className="text-xs font-bold tracking-widest uppercase" style={{ color: accent }}>
+              {todayPlan.phaseName}
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            {state.activeSession && tab !== 'workout' && (
+              <button
+                onClick={() => setTab('workout')}
+                className="px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pulse"
+                style={{ backgroundColor: accent, color: accentText }}
+              >
+                <Icon name="play" className="w-3 h-3" /> Resume
+              </button>
+            )}
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                isOnline ? 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10' : 'border-amber-500/40 text-amber-400 bg-amber-500/10'
+              }`}
+            >
+              <Icon name={isOnline ? 'wifi' : 'wifiOff'} className="w-3.5 h-3.5" />
+              {isOnline ? 'ONLINE' : 'OFFLINE'}
+            </span>
+          </div>
+        </header>
+
+        {/* Scrollable Views */}
+        <main className="p-4 md:p-8 max-w-5xl w-full mx-auto space-y-6">
+          {/* ================= 1. DASHBOARD ================= */}
+          {tab === 'dashboard' && (
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                  <p className={`text-xs font-semibold uppercase tracking-wider ${mutedCls}`}>
+                    Welcome back, {state.profile.name}
+                  </p>
+                  <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight mt-0.5">
+                    Day {currentDayNumber} <span className={`text-lg font-medium ${mutedCls}`}>/ 84</span>
+                  </h2>
+                </div>
+                <p className="text-xs font-semibold" style={{ color: accent }}>
+                  Week {currentWeek} • {state.profile.age}y • {state.profile.heightCm} cm • Beginner
+                </p>
+              </div>
+
+              {/* Readiness Check-in */}
+              <div className={`p-4 ${cardCls}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <p className="text-sm font-bold">Pre-Workout Readiness Check-In</p>
+                  <span className={`text-xs ${mutedCls}`}>Conservative guidance only</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'fresh', label: 'Feeling Fresh' },
+                    { id: 'normal', label: 'Feeling Normal' },
+                    { id: 'tired', label: 'Feeling Tired' },
+                  ].map((r) => {
+                    const active = state.readinessToday === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        onClick={() => setState((p) => ({ ...p, readinessToday: r.id }))}
+                        className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                          active ? '' : 'border-[#303730] hover:opacity-80'
+                        }`}
+                        style={active ? { backgroundColor: accent, color: accentText, borderColor: accent } : undefined}
+                      >
+                        {r.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {state.readinessToday === 'tired' && (
+                  <p className="text-xs mt-3 text-amber-400 flex items-center gap-1.5">
+                    <Icon name="info" className="w-3.5 h-3.5 shrink-0" />
+                    Take it easy today: consider doing 1–2 lighter sets or switching to the Recovery & Mobility routine.
+                  </p>
+                )}
+              </div>
+
+              {/* Today's Session Hero Card */}
+              <div className={`p-6 ${cardCls} relative overflow-hidden`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ backgroundColor: `${accent}22`, color: accent }}>
+                    {todayPlan.weekday} • {todayPlan.phaseName}
+                  </span>
+                  {state.completedDays[currentDayNumber] && (
+                    <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                      <Icon name="check" className="w-4 h-4" /> Completed
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-2xl font-extrabold mt-2">{todayPlan.title}</h3>
+                <p className={`text-sm mt-1 ${mutedCls}`}>{todayPlan.focus}</p>
+                <div className={`flex flex-wrap items-center gap-4 text-xs font-medium mt-4 ${mutedCls}`}>
+                  {!todayPlan.isRest && (
+                    <>
+                      <span className="flex items-center gap-1"><Icon name="clock" className="w-4 h-4" /> ~{todayPlan.estDuration} min</span>
+                      <span className="flex items-center gap-1"><Icon name="dumbbell" className="w-4 h-4" /> {todayPlan.items.length} Exercises</span>
+                    </>
+                  )}
+                  <span className="flex items-center gap-1"><Icon name="shield" className="w-4 h-4" /> Zero Equipment</span>
+                </div>
+
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {todayPlan.isRest ? (
+                    <button
+                      onClick={() => setTab('recovery')}
+                      className="px-6 py-3.5 rounded-xl font-extrabold text-sm flex items-center gap-2"
+                      style={{ backgroundColor: accent, color: accentText }}
+                    >
+                      <Icon name="heart" className="w-4 h-4" /> Open Recovery Centre
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => startWorkout(currentDayNumber)}
+                      className="px-7 py-3.5 rounded-xl font-extrabold text-sm flex items-center gap-2 shadow-lg transition-transform active:scale-95"
+                      style={{ backgroundColor: accent, color: accentText }}
+                    >
+                      <Icon name="play" className="w-4 h-4" />
+                      {state.completedDays[currentDayNumber] ? 'TRAIN AGAIN' : 'START WORKOUT'}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => { setSelectedDayNum(currentDayNumber); setTab('calendar'); }}
+                    className="px-5 py-3.5 rounded-xl font-semibold text-sm border border-[#303730]"
+                  >
+                    View Schedule
+                  </button>
+                </div>
+              </div>
+
+              {/* Real-Data KPIs */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { label: 'Completed', value: analytics.totalCompleted, sub: 'of 72 active days', icon: 'check' },
+                  { label: 'Consistency', value: `${analytics.consistencyPct}%`, sub: 'scheduled so far', icon: 'flame' },
+                  { label: 'Total Time', value: `${analytics.totalMinutes}m`, sub: 'real logged time', icon: 'clock' },
+                  { label: 'Achievements', value: unlockedAchievements.length, sub: `of ${ACHIEVEMENTS_DEF.length} unlocked`, icon: 'trophy' },
+                ].map((stat) => (
+                  <div key={stat.label} className={`p-4 ${cardCls}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className={`text-xs font-semibold ${mutedCls}`}>{stat.label}</span>
+                      <span style={{ color: accent }}><Icon name={stat.icon} className="w-4 h-4" /></span>
+                    </div>
+                    <p className="text-2xl font-extrabold">{stat.value}</p>
+                    <p className={`text-[11px] mt-0.5 ${mutedCls}`}>{stat.sub}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Quick Access Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  { id: 'library', title: 'Exercise Library', sub: `${EXERCISES.length} moves`, icon: 'book' },
+                  { id: 'calendar', title: 'Workout Calendar', sub: '84-day plan', icon: 'calendar' },
+                  { id: 'analytics', title: 'Progress Tracker', sub: 'Offline charts', icon: 'chart' },
+                  { id: 'recovery', title: 'Recovery Centre', sub: 'Mobility & rest', icon: 'heart' },
+                ].map((q) => (
+                  <button
+                    key={q.id}
+                    onClick={() => setTab(q.id)}
+                    className={`p-4 text-left ${cardCls} hover:border-[#B9F66A]/60 transition-colors`}
+                  >
+                    <span style={{ color: accent }}><Icon name={q.icon} className="w-5 h-5" /></span>
+                    <p className="font-bold text-sm mt-3">{q.title}</p>
+                    <p className={`text-xs mt-0.5 ${mutedCls}`}>{q.sub}</p>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* ================= 2. WORKOUT PLAYER ================= */}
+          {tab === 'workout' && (() => {
+            const active = state.activeSession;
+            if (!active) {
+              const plan = PROGRAMME_DAYS[selectedDayNum - 1] || todayPlan;
+              return (
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-2xl font-extrabold">Day {plan.dayNumber}: {plan.title}</h2>
+                      <p className={`text-sm ${mutedCls}`}>{plan.phaseName} • {plan.weekday}</p>
+                    </div>
+                  </div>
+                  {plan.isUpper && (
+                    <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-xs leading-relaxed">
+                      <strong className="text-amber-400">Equipment Limitation Note:</strong> Equipment-free training has limited options for progressively loading the back and biceps because there is no safe pulling anchor. We use floor-based posterior-chain exercises and safe self-resistance holds instead.
+                    </div>
+                  )}
+                  <div className={`p-5 ${cardCls} space-y-4`}>
+                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: accent }}>Warm-Up</p>
+                    <div className="flex flex-wrap gap-2">
+                      {plan.warmup.map((w) => (
+                        <span key={w} className="text-xs px-3 py-1.5 rounded-full border border-[#303730]">{w}</span>
+                      ))}
+                    </div>
+                    <p className="text-xs font-bold uppercase tracking-wider pt-2" style={{ color: accent }}>Workout Exercises</p>
+                    <div className="space-y-2.5">
+                      {plan.items.map((item, idx) => {
+                        const ex = getEffectiveExercise(item.exerciseId);
+                        return (
+                          <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl border border-[#303730]">
+                            <div>
+                              <p className="font-bold text-sm">{ex.name}</p>
+                              <p className={`text-xs ${mutedCls}`}>{item.sets} sets × {item.reps} • {item.rest}s rest</p>
+                            </div>
+                            <button
+                              onClick={() => setExerciseModal(ex)}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#303730]"
+                            >
+                              Guide
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {!plan.isRest && (
+                      <button
+                        onClick={() => startWorkout(plan.dayNumber)}
+                        className="w-full py-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 mt-4"
+                        style={{ backgroundColor: accent, color: accentText }}
+                      >
+                        <Icon name="play" className="w-4 h-4" /> START SESSION
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            const day = PROGRAMME_DAYS[active.dayNumber - 1];
+            const item = day.items[active.exerciseIdx];
+            const ex = getEffectiveExercise(item.exerciseId);
+            const doneSetsForEx = active.completedSets[active.exerciseIdx] || 0;
+            const totalWorkoutSets = day.items.reduce((s, it) => s + it.sets, 0);
+            const doneWorkoutSets = Object.values(active.completedSets).reduce((a, b) => a + b, 0);
+            const pct = Math.round((doneWorkoutSets / Math.max(1, totalWorkoutSets)) * 100);
+            const nextItem = day.items[active.exerciseIdx + 1];
+            const nextEx = nextItem ? getEffectiveExercise(nextItem.exerciseId) : null;
+
+            return (
+              <div className="space-y-5">
+                {/* Top Progress Bar */}
+                <div className={`p-4 ${cardCls}`}>
+                  <div className="flex items-center justify-between text-xs font-bold mb-2">
+                    <span>Day {day.dayNumber} • {pct}% Complete</span>
+                    <span className="flex items-center gap-1" style={{ color: accent }}>
+                      <Icon name="clock" className="w-3.5 h-3.5" /> {formatTime(workoutElapsed)}
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 rounded-full bg-[#303730] overflow-hidden">
+                    <div className="h-full rounded-full transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: accent }} />
+                  </div>
+                </div>
+
+                {/* Main Exercise Player Card */}
+                <div className={`p-5 md:p-6 ${cardCls}`}>
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: accent }}>
+                        Exercise {active.exerciseIdx + 1} of {day.items.length}
+                      </span>
+                      <h2 className="text-2xl font-extrabold mt-0.5">{ex.name}</h2>
+                      <p className={`text-xs mt-0.5 ${mutedCls}`}>{ex.muscles.join(' • ')}</p>
+                    </div>
+                    <button
+                      onClick={() => setReplaceTarget(item.exerciseId)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-[#303730] shrink-0"
+                    >
+                      <Icon name="swap" className="w-3.5 h-3.5" /> Replace
+                    </button>
+                  </div>
+
+                  {/* Custom Inline SVG Movement Illustration */}
+                  <div className={`my-4 p-3 rounded-2xl border border-[#303730] ${isDark ? 'bg-[#121512]' : 'bg-[#F8FAF7]'}`}>
+                    <ExerciseDiagram pattern={ex.pattern} accent={accent} className="w-full h-40 md:h-48" />
+                  </div>
+
+                  {/* Set & Rep Indicators */}
+                  <div className="grid grid-cols-3 gap-3 text-center my-4">
+                    <div className="p-3 rounded-xl border border-[#303730]">
+                      <p className={`text-[11px] font-semibold ${mutedCls}`}>SET</p>
+                      <p className="text-xl font-extrabold">{Math.min(doneSetsForEx + 1, item.sets)} / {item.sets}</p>
+                    </div>
+                    <div className="p-3 rounded-xl border border-[#303730]">
+                      <p className={`text-[11px] font-semibold ${mutedCls}`}>TARGET</p>
+                      <p className="text-xl font-extrabold">{item.reps}</p>
+                    </div>
+                    <div className="p-3 rounded-xl border border-[#303730]">
+                      <p className={`text-[11px] font-semibold ${mutedCls}`}>REST</p>
+                      <p className="text-xl font-extrabold">{item.rest}s</p>
+                    </div>
+                  </div>
+
+                  {/* Rest Countdown Timer */}
+                  {restRemaining > 0 && (
+                    <div className="my-4 p-4 rounded-2xl flex items-center justify-between border" style={{ borderColor: accent, backgroundColor: `${accent}14` }}>
+                      <div>
+                        <p className="text-[11px] font-bold uppercase" style={{ color: accent }}>Rest Timer Active</p>
+                        <p className="text-2xl font-extrabold">{formatTime(restRemaining)}</p>
+                      </div>
+                      <button
+                        onClick={() => { setRestEndTs(null); setRestRemaining(0); }}
+                        className="px-4 py-2 rounded-xl text-xs font-bold border border-[#303730]"
+                      >
+                        Skip Rest
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Quick Instructions */}
+                  <p className={`text-xs leading-relaxed mb-5 ${mutedCls}`}>
+                    <strong className={isDark ? 'text-white' : 'text-black'}>Form cue:</strong> {ex.steps[0]} {ex.steps[1]}
+                  </p>
+
+                  {/* Primary Action */}
+                  <button
+                    onClick={completeCurrentSet}
+                    className="w-full py-4 rounded-2xl font-extrabold text-base flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-95"
+                    style={{ backgroundColor: accent, color: accentText }}
+                  >
+                    <Icon name="check" className="w-5 h-5" strokeWidth={3} />
+                    COMPLETE SET {Math.min(doneSetsForEx + 1, item.sets)}
+                  </button>
+
+                  {/* Secondary Controls */}
+                  <div className="grid grid-cols-3 gap-2.5 mt-3">
+                    <button
+                      onClick={() => setState((p) => ({
+                        ...p,
+                        activeSession: { ...p.activeSession, exerciseIdx: Math.max(0, active.exerciseIdx - 1) },
+                      }))}
+                      className="py-2.5 rounded-xl text-xs font-bold border border-[#303730] flex items-center justify-center gap-1"
+                    >
+                      <Icon name="prev" className="w-3.5 h-3.5" /> Prev
+                    </button>
+                    <button
+                      onClick={() => setState((p) => ({
+                        ...p,
+                        activeSession: { ...p.activeSession, paused: !p.activeSession.paused },
+                      }))}
+                      className="py-2.5 rounded-xl text-xs font-bold border border-[#303730] flex items-center justify-center gap-1"
+                    >
+                      <Icon name={active.paused ? 'play' : 'pause'} className="w-3.5 h-3.5" /> {active.paused ? 'Resume' : 'Pause'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (active.exerciseIdx < day.items.length - 1) {
+                          setState((p) => ({
+                            ...p,
+                            activeSession: { ...p.activeSession, exerciseIdx: active.exerciseIdx + 1 },
+                          }));
+                        }
+                      }}
+                      className="py-2.5 rounded-xl text-xs font-bold border border-[#303730] flex items-center justify-center gap-1"
+                    >
+                      Skip <Icon name="skip" className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {nextEx && (
+                    <div className="mt-4 pt-4 border-t border-[#303730] flex items-center justify-between text-xs">
+                      <span className={mutedCls}>Up Next:</span>
+                      <span className="font-bold">{nextEx.name}</span>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => setShowEndConfirm(true)}
+                  className="w-full py-3 rounded-xl text-xs font-bold text-rose-400 border border-rose-500/30 hover:bg-rose-500/10"
+                >
+                  End Workout Early
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* ================= 3. EXERCISE LIBRARY ================= */}
+          {tab === 'library' && (
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="text-2xl font-extrabold">Exercise Library</h2>
+                <button
+                  onClick={() => setShowFavOnly((f) => !f)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-[#303730] self-start"
+                  style={showFavOnly ? { backgroundColor: accent, color: accentText, borderColor: accent } : undefined}
+                >
+                  <Icon name="star" className="w-3.5 h-3.5" /> Favorites ({state.favorites.length})
+                </button>
+              </div>
+
+              <div className="relative">
+                <Icon name="search" className={`w-4 h-4 absolute left-3.5 top-3.5 ${mutedCls}`} />
+                <input
+                  type="text"
+                  placeholder="Search exercises or target muscles..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm bg-transparent border border-[#303730] focus:outline-none`}
+                />
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${
+                      selectedCategory === cat ? '' : 'border-[#303730]'
+                    }`}
+                    style={selectedCategory === cat ? { backgroundColor: accent, color: accentText, borderColor: accent } : undefined}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {filteredExercises.map((ex) => {
+                  const isFav = state.favorites.includes(ex.id);
+                  return (
+                    <div key={ex.id} className={`p-4 ${cardCls} flex flex-col justify-between`}>
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{ backgroundColor: `${accent}20`, color: accent }}>
+                            {ex.category}
+                          </span>
+                          <button onClick={() => toggleFavorite(ex.id)} aria-label="Toggle favorite">
+                            <span className={isFav ? 'text-amber-400' : mutedCls}>
+                              <Icon name="star" className="w-4 h-4" />
+                            </span>
+                          </button>
+                        </div>
+                        <h3 className="font-bold text-base mt-2.5">{ex.name}</h3>
+                        <p className={`text-xs mt-1 ${mutedCls}`}>{ex.muscles.join(', ')}</p>
+                      </div>
+                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#303730]">
+                        <span className={`text-xs font-semibold ${mutedCls}`}>{ex.difficulty}</span>
+                        <button
+                          onClick={() => setExerciseModal(ex)}
+                          className="text-xs font-bold flex items-center gap-1"
+                          style={{ color: accent }}
+                        >
+                          Details <Icon name="chevronRight" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ================= 4. WORKOUT CALENDAR (84 DAYS) ================= */}
+          {tab === 'calendar' && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-extrabold">12-Week Programme Calendar</h2>
+                <p className={`text-xs mt-1 ${mutedCls}`}>Tap any day to inspect or start its workout.</p>
+              </div>
+              <div className="space-y-5">
+                {[1, 2, 3].map((phaseNum) => {
+                  const phaseWeeks = [1, 2, 3, 4].map((offset) => (phaseNum - 1) * 4 + offset);
+                  const { name, desc } = getPhaseInfo(phaseWeeks[0]);
+                  return (
+                    <div key={phaseNum} className={`p-5 ${cardCls}`}>
+                      <h3 className="font-extrabold text-base" style={{ color: accent }}>{name}</h3>
+                      <p className={`text-xs mb-4 ${mutedCls}`}>{desc}</p>
+                      <div className="space-y-3">
+                        {phaseWeeks.map((wk) => {
+                          const wkDays = PROGRAMME_DAYS.filter((d) => d.week === wk);
+                          return (
+                            <div key={wk}>
+                              <p className={`text-[11px] font-bold mb-1.5 ${mutedCls}`}>WEEK {wk}</p>
+                              <div className="grid grid-cols-7 gap-1.5">
+                                {wkDays.map((d) => {
+                                  const done = !!state.completedDays[d.dayNumber];
+                                  const isToday = d.dayNumber === currentDayNumber;
+                                  return (
+                                    <button
+                                      key={d.dayNumber}
+                                      onClick={() => {
+                                        setSelectedDayNum(d.dayNumber);
+                                        setTab('workout');
+                                      }}
+                                      className={`py-2.5 rounded-xl text-center text-xs font-bold border transition-all ${
+                                        isToday ? 'ring-2 ring-white' : ''
+                                      }`}
+                                      style={{
+                                        backgroundColor: done ? accent : d.isRest ? 'transparent' : isDark ? '#141714' : '#F4F6F3',
+                                        color: done ? accentText : d.isRest ? '#929A92' : undefined,
+                                        borderColor: done ? accent : '#303730',
+                                      }}
+                                    >
+                                      <div>{d.dayNumber}</div>
+                                      <div className="text-[9px] opacity-75">{d.weekday.slice(0, 1)}</div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ================= 5. PROGRESS ANALYTICS & ACHIEVEMENTS ================= */}
+          {tab === 'analytics' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-extrabold">Progress Analytics</h2>
+                <p className={`text-xs mt-1 ${mutedCls}`}>100% real locally stored workout records — never fake stats.</p>
+              </div>
+
+              {/* Offline SVG Weekly Activity Bar Chart */}
+              <div className={`p-5 ${cardCls}`}>
+                <h3 className="font-bold text-sm mb-4">Recent 7-Day Activity</h3>
+                <div className="flex items-end justify-between h-36 gap-2 px-2">
+                  {analytics.recentWeek.map((bar, i) => {
+                    const heightPct = bar.done ? Math.min(100, Math.max(28, bar.sets * 8)) : bar.isRest ? 14 : 8;
+                    return (
+                      <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                        <div
+                          className="w-full max-w-[38px] rounded-t-lg transition-all"
+                          style={{
+                            height: `${heightPct}%`,
+                            backgroundColor: bar.done ? accent : bar.isRest ? '#303730' : '#242A25',
+                          }}
+                        />
+                        <span className={`text-[10px] font-bold ${mutedCls}`}>{bar.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Programme Completion Bar */}
+              <div className={`p-5 ${cardCls}`}>
+                <div className="flex justify-between items-center mb-2">
+                  <h3 className="font-bold text-sm">12-Week Programme Completion</h3>
+                  <span className="font-extrabold text-sm" style={{ color: accent }}>{analytics.programmePct}%</span>
+                </div>
+                <div className="w-full h-3 rounded-full bg-[#303730] overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${analytics.programmePct}%`, backgroundColor: accent }} />
+                </div>
+                <p className={`text-xs mt-2 ${mutedCls}`}>
+                  {analytics.totalCompleted} of 72 scheduled active sessions completed • {analytics.totalSets} total sets logged
+                </p>
+              </div>
+
+              {/* Smart Achievements */}
+              <div>
+                <h3 className="font-extrabold text-lg mb-3">Achievements</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {ACHIEVEMENTS_DEF.map((ach) => {
+                    const unlocked = unlockedAchievements.some((u) => u.id === ach.id);
+                    return (
+                      <div key={ach.id} className={`p-4 ${cardCls} flex items-center gap-3.5 ${unlocked ? '' : 'opacity-55'}`}>
+                        <div
+                          className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: unlocked ? accent : '#303730',
+                            color: unlocked ? accentText : '#929A92',
+                          }}
+                        >
+                          <Icon name="trophy" className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm">{ach.title}</p>
+                          <p className={`text-xs ${mutedCls}`}>{ach.desc}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= 6. RECOVERY & MOBILITY ================= */}
+          {tab === 'recovery' && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-2xl font-extrabold">Recovery & Mobility Centre</h2>
+                <p className={`text-xs mt-1 ${mutedCls}`}>Gentle routines for rest days, stiffness, or feeling tired.</p>
+              </div>
+              <div className="p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-xs leading-relaxed">
+                <strong className="text-rose-400">Safety Notice:</strong> If you ever experience sharp or pinching pain during an exercise, stop the movement immediately. For persistent pain, injury, or concerning symptoms, please involve a trusted adult and a qualified healthcare professional.
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {EXERCISES.filter((e) => e.category === 'Mobility' || e.category === 'Stretching').map((ex) => (
+                  <div key={ex.id} className={`p-5 ${cardCls}`}>
+                    <h3 className="font-bold text-base">{ex.name}</h3>
+                    <p className={`text-xs mt-1 mb-3 ${mutedCls}`}>{ex.purpose}</p>
+                    <ExerciseDiagram pattern={ex.pattern} accent={accent} className="w-full h-32 mb-3" />
+                    <button
+                      onClick={() => setExerciseModal(ex)}
+                      className="text-xs font-bold"
+                      style={{ color: accent }}
+                    >
+                      View Step-by-Step Guide →
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ================= 7. LEARN & NUTRITION ================= */}
+          {tab === 'learn' && (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-extrabold">Learning & Nutrition Centre</h2>
+              <div className="flex gap-2">
+                {['nutrition', 'guides'].map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setLearnTab(t)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold border ${learnTab === t ? '' : 'border-[#303730]'}`}
+                    style={learnTab === t ? { backgroundColor: accent, color: accentText, borderColor: accent } : undefined}
+                  >
+                    {t === 'nutrition' ? 'Nutrition Education' : 'Fitness Guides'}
+                  </button>
+                ))}
+              </div>
+
+              {learnTab === 'nutrition' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {NUTRITION_SECTIONS.map((sec) => (
+                    <div key={sec.title} className={`p-5 ${cardCls}`}>
+                      <h3 className="font-bold text-base" style={{ color: accent }}>{sec.title}</h3>
+                      <p className={`text-xs leading-relaxed mt-2 ${mutedCls}`}>{sec.summary}</p>
+                      <p className="text-xs mt-3 pt-3 border-t border-[#303730]">
+                        <strong>Examples:</strong> {sec.examples}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {FITNESS_GUIDES.map((g) => (
+                    <div key={g.title} className={`p-5 ${cardCls}`}>
+                      <h3 className="font-bold text-base">{g.title}</h3>
+                      <p className={`text-xs leading-relaxed mt-1.5 ${mutedCls}`}>{g.body}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= 8. SETTINGS & BACKUP ================= */}
+          {tab === 'settings' && (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-extrabold">Settings & Data</h2>
+
+              {/* Appearance */}
+              <div className={`p-5 ${cardCls} space-y-4`}>
+                <h3 className="font-bold text-sm">Personalization</h3>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">Theme</span>
+                  <button
+                    onClick={() => setState((p) => ({ ...p, settings: { ...p.settings, theme: isDark ? 'light' : 'dark' } }))}
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border border-[#303730]"
+                  >
+                    <Icon name={isDark ? 'moon' : 'sun'} className="w-4 h-4" />
+                    {isDark ? 'Dark Mode' : 'Light Mode'}
+                  </button>
+                </div>
+                <div>
+                  <span className="text-sm font-medium block mb-2">Accent Color</span>
+                  <div className="flex flex-wrap gap-2.5">
+                    {ACCENT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => setState((p) => ({ ...p, settings: { ...p.settings, accent: opt.value } }))}
+                        className={`w-8 h-8 rounded-full border-2 ${accent === opt.value ? 'border-white scale-110' : 'border-transparent'}`}
+                        style={{ backgroundColor: opt.value }}
+                        title={opt.name}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">Sound Effects (Timer Beeps)</span>
+                  <button
+                    onClick={() => setState((p) => ({ ...p, settings: { ...p.settings, sound: !p.settings.sound } }))}
+                    className="w-12 h-7 rounded-full p-1"
+                    style={{ backgroundColor: state.settings.sound ? accent : '#303730' }}
+                  >
+                    <div className={`w-5 h-5 rounded-full bg-white transition-transform ${state.settings.sound ? 'translate-x-5' : 'translate-x-0'}`} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Backup & Restore */}
+              <div className={`p-5 ${cardCls} space-y-3`}>
+                <h3 className="font-bold text-sm">Offline Backup & Restore</h3>
+                <p className={`text-xs ${mutedCls}`}>Export your full profile, workout history, substitutions, and favorites as a local JSON file.</p>
+                <div className="flex flex-wrap gap-3 pt-1">
+                  <button
+                    onClick={exportBackup}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold"
+                    style={{ backgroundColor: accent, color: accentText }}
+                  >
+                    <Icon name="download" className="w-4 h-4" /> Export JSON Backup
+                  </button>
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-[#303730]"
+                  >
+                    <Icon name="upload" className="w-4 h-4" /> Import Backup
+                  </button>
+                  <input ref={fileInputRef} type="file" accept=".json" onChange={handleImportFile} className="hidden" />
+                </div>
+              </div>
+
+              {/* Android APK & PWA Guide */}
+              <div className={`p-5 ${cardCls} flex items-center justify-between gap-4`}>
+                <div>
+                  <h3 className="font-bold text-sm">Offline PWA & Android APK Guide</h3>
+                  <p className={`text-xs ${mutedCls}`}>Learn how to package BODYCRAFT with Capacitor for Android.</p>
+                </div>
+                <button
+                  onClick={() => setShowOfflineGuide(true)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold border border-[#303730] shrink-0"
+                >
+                  Open Guide
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-30 border-t px-2 py-2 flex justify-around ${isDark ? 'bg-[#141714] border-[#303730]' : 'bg-white border-[#DCE2DA]'}`}>
+        {[
+          { id: 'dashboard', label: 'Home', icon: 'home' },
+          { id: 'workout', label: 'Train', icon: 'dumbbell' },
+          { id: 'library', label: 'Library', icon: 'book' },
+          { id: 'calendar', label: 'Plan', icon: 'calendar' },
+          { id: 'settings', label: 'More', icon: 'settings' },
+        ].map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-bold"
+              style={{ color: active ? accent : '#929A92' }}
+            >
+              <Icon name={item.icon} className="w-5 h-5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Exercise Detail Modal */}
+      {exerciseModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onClick={() => setExerciseModal(null)}>
+          <div className={`w-full max-w-lg max-h-[85vh] overflow-y-auto p-6 ${cardCls}`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase" style={{ color: accent }}>{exerciseModal.category} • {exerciseModal.difficulty}</span>
+                <h3 className="text-xl font-extrabold">{exerciseModal.name}</h3>
+              </div>
+              <button onClick={() => setExerciseModal(null)}><Icon name="x" className="w-5 h-5" /></button>
+            </div>
+            <ExerciseDiagram pattern={exerciseModal.pattern} accent={accent} className="w-full h-36 mb-4" />
+            <div className="space-y-3 text-xs leading-relaxed">
+              <p><strong>Start Position:</strong> {exerciseModal.startPos}</p>
+              <div>
+                <strong>Instructions:</strong>
+                <ul className="list-disc pl-5 mt-1 space-y-1">
+                  {exerciseModal.steps.map((s, i) => <li key={i}>{s}</li>)}
+                </ul>
+              </div>
+              <p><strong>Breathing:</strong> {exerciseModal.breathing}</p>
+              <p><strong>Safety:</strong> {exerciseModal.safety}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Replace Exercise Modal */}
+      {replaceTarget && (() => {
+        const orig = EXERCISE_MAP[replaceTarget];
+        const alts = (orig?.alternatives || []).map((id) => EXERCISE_MAP[id]).filter(Boolean);
+        return (
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onClick={() => setReplaceTarget(null)}>
+            <div className={`w-full max-w-md p-6 ${cardCls}`} onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-extrabold text-lg mb-1">Replace {orig?.name}</h3>
+              <p className={`text-xs mb-4 ${mutedCls}`}>Smart equipment-free alternatives targeting similar muscles.</p>
+              <div className="space-y-2.5">
+                {alts.length === 0 ? (
+                  <p className="text-xs">No direct alternatives registered for this move.</p>
+                ) : alts.map((alt) => (
+                  <button
+                    key={alt.id}
+                    onClick={() => {
+                      setState((p) => ({ ...p, substitutions: { ...p.substitutions, [replaceTarget]: alt.id } }));
+                      setReplaceTarget(null);
+                      showToast(`Replaced with ${alt.name}`);
+                    }}
+                    className="w-full text-left p-3.5 rounded-xl border border-[#303730] hover:border-[#B9F66A]"
+                  >
+                    <p className="font-bold text-sm">{alt.name}</p>
+                    <p className={`text-xs ${mutedCls}`}>{alt.difficulty} • {alt.muscles.join(', ')}</p>
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setReplaceTarget(null)} className="w-full mt-4 py-2.5 rounded-xl text-xs font-bold border border-[#303730]">Cancel</button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* End Workout Confirmation Modal */}
+      {showEndConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm p-6 ${cardCls}`}>
+            <h3 className="font-extrabold text-lg">End Workout Early?</h3>
+            <p className={`text-xs mt-1.5 mb-5 ${mutedCls}`}>You can resume anytime or discard this in-progress session.</p>
+            <div className="flex gap-2.5">
+              <button onClick={() => setShowEndConfirm(false)} className="flex-1 py-3 rounded-xl text-xs font-bold border border-[#303730]">Keep Training</button>
+              <button
+                onClick={() => {
+                  setState((p) => ({ ...p, activeSession: null }));
+                  setShowEndConfirm(false);
+                  setTab('dashboard');
+                }}
+                className="flex-1 py-3 rounded-xl text-xs font-bold bg-rose-500 text-white"
+              >
+                End Session
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import Preview Modal */}
+      {importPreview && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className={`w-full max-w-sm p-6 ${cardCls}`}>
+            <h3 className="font-extrabold text-lg">Restore Backup?</h3>
+            <p className={`text-xs mt-1 mb-4 ${mutedCls}`}>
+              Profile: {importPreview.profile?.name} • {Object.keys(importPreview.completedDays || {}).length} completed sessions. This will replace your current local data.
+            </p>
+            <div className="flex gap-2.5">
+              <button onClick={() => setImportPreview(null)} className="flex-1 py-3 rounded-xl text-xs font-bold border border-[#303730]">Cancel</button>
+              <button onClick={confirmRestore} className="flex-1 py-3 rounded-xl text-xs font-extrabold" style={{ backgroundColor: accent, color: accentText }}>Restore</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Offline & Android APK Guide Modal */}
+      {showOfflineGuide && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onClick={() => setShowOfflineGuide(false)}>
+          <div className={`w-full max-w-md p-6 ${cardCls} space-y-3 text-xs leading-relaxed`} onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-extrabold text-lg">Offline PWA & Android APK Guide</h3>
+            <p><strong>1. PWA:</strong> Add a `manifest.json` and Service Worker (`sw.js`) in Vite/CRA so the app installs over HTTPS and caches all JS/CSS for airplane-mode use.</p>
+            <p><strong>2. Android APK (Capacitor):</strong></p>
+            <pre className="p-3 rounded-xl bg-black/40 overflow-x-auto text-[11px]">
+{`npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init BODYCRAFT com.bodycraft.app
+npm run build
+npx cap add android
+npx cap sync android
+npx cap open android`}
+            </pre>
+            <p className={mutedCls}>Build the signed or debug APK directly inside Android Studio—all assets are bundled locally inside the APK.</p>
+            <button onClick={() => setShowOfflineGuide(false)} className="w-full py-3 rounded-xl font-extrabold" style={{ backgroundColor: accent, color: accentText }}>Got It</button>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl" style={{ backgroundColor: accent, color: accentText }}>
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
