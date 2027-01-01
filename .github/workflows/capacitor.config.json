@@ -1,0 +1,6 @@
+{
+  "appId": "com.bodycraft.app",
+  "appName": "BODYCRAFT",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
